@@ -291,15 +291,15 @@ func (m Model) View() string {
 	sidebarBuilder.WriteString(lipgloss.NewStyle().Foreground(Pink).Bold(true).Render("🐾 PORTFOLIO") + "\n\n")
 
 	for i, name := range tabNames {
-		style := lipgloss.NewStyle().PaddingLeft(1)
+		style := lipgloss.NewStyle().PaddingLeft(1).Background(MochaMantle)
 		if i == m.activeTab {
 			if m.focus == FocusSidebar {
-				style = style.Foreground(lipgloss.Color("#000000")).Background(Green).Bold(true)
+				style = style.Foreground(lipgloss.Color("#11111b")).Background(Green).Bold(true)
 			} else {
 				style = style.Foreground(Green).Bold(true).Border(lipgloss.NormalBorder(), false, false, false, true).BorderForeground(Green).PaddingLeft(0)
 			}
 		} else {
-			style = style.Foreground(lipgloss.Color("#FFFFFF"))
+			style = style.Foreground(MochaSubtext)
 		}
 		sidebarBuilder.WriteString(style.Render(name) + "\n")
 	}
@@ -307,25 +307,31 @@ func (m Model) View() string {
 	sidebarBuilder.WriteString("\n")
 
 	// Render cat in sidebar
-	catStyle := lipgloss.NewStyle().Foreground(Yellow)
+	catStyle := lipgloss.NewStyle().Foreground(Yellow).Background(MochaMantle)
 	bubbleStyle := lipgloss.NewStyle().
-		Foreground(lipgloss.Color("#FFFFFF")).
+		Foreground(MochaText).
+		Background(MochaMantle).
 		Border(lipgloss.RoundedBorder()).
-		BorderForeground(Purple).
+		BorderForeground(Mauve).
 		Width(24)
 	
 	sidebarBuilder.WriteString(m.cat.Render(catStyle, bubbleStyle))
 
 	sidebarBox := lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).
-		BorderForeground(Purple).
+		BorderForeground(MochaOverlay).
+		Background(MochaMantle).
+		Foreground(MochaText).
 		Padding(1, 2).
-		Width(30).
-		Height(m.height - 4)
+		Width(34).
+		Height(m.height - 5)
 
 	// Content block
 	var contentStr string
-	contentWidth := m.width - 36 // sidebar is ~32 wide, plus margin
+	contentWidth := m.width - 40 // sidebar is 34, plus borders/padding
+	if contentWidth < 30 {
+		contentWidth = 30
+	}
 
 	switch m.activeTab {
 	case tabAbout:
@@ -345,17 +351,17 @@ func (m Model) View() string {
 			// Render inputs
 			nameLabel := "Your Name:    "
 			if m.activeInput == 0 {
-				nameLabel = lipgloss.NewStyle().Foreground(Green).Bold(true).Render("Your Name:  > ")
+				nameLabel = lipgloss.NewStyle().Foreground(Green).Background(MochaBase).Bold(true).Render("Your Name:  > ")
 			}
 			formBuilder.WriteString(nameLabel + m.inputs[0].View() + "\n\n")
 
 			msgLabel := "Your Message: "
 			if m.activeInput == 1 {
-				msgLabel = lipgloss.NewStyle().Foreground(Green).Bold(true).Render("Message:    > ")
+				msgLabel = lipgloss.NewStyle().Foreground(Green).Background(MochaBase).Bold(true).Render("Message:    > ")
 			}
 			formBuilder.WriteString(msgLabel + m.inputs[1].View() + "\n\n")
 			
-			formBuilder.WriteString(lipgloss.NewStyle().Foreground(Gray).Render("[Tab] Switch Field  •  [Enter] Next/Submit  •  [Esc] Cancel") + "\n")
+			formBuilder.WriteString(lipgloss.NewStyle().Foreground(MochaOverlay).Background(MochaBase).Render("[Tab] Switch Field  •  [Enter] Next/Submit  •  [Esc] Cancel") + "\n")
 			formView = formBuilder.String()
 		}
 		contentStr = RenderGuestbook(m.recentEntries, formView, m.isWriting, contentWidth)
@@ -364,9 +370,11 @@ func (m Model) View() string {
 	contentBox := lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).
 		BorderForeground(m.contentBorderColor()).
+		Background(MochaBase).
+		Foreground(MochaText).
 		Padding(1, 3).
 		Width(contentWidth).
-		Height(m.height - 4)
+		Height(m.height - 5)
 
 	// Combine horizontal panels
 	layout := lipgloss.JoinHorizontal(
@@ -376,7 +384,13 @@ func (m Model) View() string {
 	)
 
 	// Add footer helper
-	footerStyle := lipgloss.NewStyle().Foreground(Gray).Italic(true)
+	footerStyle := lipgloss.NewStyle().
+		Background(MochaCrust).
+		Foreground(MochaSubtext).
+		Italic(true).
+		Padding(0, 2).
+		Width(m.width)
+
 	footerText := "Navigate Sidebar: [Arrows Up/Down / J/K]  •  Switch Focus: [Tab]  •  Direct Tabs: [1-5]  •  Quit: [Q]"
 	if m.isWriting {
 		footerText = "Writing in guestbook... [Esc] to exit editing mode"
@@ -384,16 +398,25 @@ func (m Model) View() string {
 	footer := footerStyle.Render(footerText)
 
 	// Connect SSH Session info at the header
-	sshInfo := lipgloss.NewStyle().Foreground(Blue).Render(
-		fmt.Sprintf("CONNECTED: %s@%s | KEY: %s", m.sshUser, m.sshIP, truncateFingerprint(m.sshKeyFinger)),
-	)
+	headerStyle := lipgloss.NewStyle().
+		Background(MochaCrust).
+		Foreground(MochaText).
+		Padding(0, 2).
+		Width(m.width)
+
+	headerText := "🐱 SSH TERMINAL PORTFOLIO"
+	sshInfoText := fmt.Sprintf("CONNECTED: %s@%s | KEY: %s", m.sshUser, m.sshIP, truncateFingerprint(m.sshKeyFinger))
 	
-	header := lipgloss.JoinHorizontal(
-		lipgloss.Left,
-		lipgloss.NewStyle().Bold(true).Foreground(Green).Render("🐱 SSH TERMINAL PORTFOLIO"),
-		strings.Repeat(" ", max(2, m.width-len("🐱 SSH TERMINAL PORTFOLIO")-len(fmt.Sprintf("CONNECTED: %s@%s | KEY: %s", m.sshUser, m.sshIP, truncateFingerprint(m.sshKeyFinger)))-4)),
-		sshInfo,
-	)
+	spaceCount := m.width - len(headerText) - len(sshInfoText) - 4
+	if spaceCount < 0 {
+		spaceCount = 2
+	}
+	
+	header := headerStyle.Render(fmt.Sprintf("%s%s%s", 
+		lipgloss.NewStyle().Foreground(Green).Background(MochaCrust).Bold(true).Render(headerText),
+		strings.Repeat(" ", spaceCount),
+		lipgloss.NewStyle().Foreground(Sapphire).Background(MochaCrust).Render(sshInfoText),
+	))
 
 	return header + "\n" + layout + "\n" + footer
 }
@@ -402,7 +425,7 @@ func (m Model) contentBorderColor() lipgloss.Color {
 	if m.focus == FocusContent {
 		return Green
 	}
-	return Purple
+	return Mauve
 }
 
 func max(a, b int) int {
