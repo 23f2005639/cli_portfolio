@@ -10,27 +10,34 @@ import (
 
 // Style definitions
 var (
-	// Colors
-	Purple = lipgloss.Color("#8A2BE2")
-	Pink   = lipgloss.Color("#FF1493")
-	Blue   = lipgloss.Color("#1E90FF")
-	Green  = lipgloss.Color("#00FF7F")
-	Gray   = lipgloss.Color("#A9A9A9")
-	Yellow = lipgloss.Color("#FFD700")
+	// Colors (Catppuccin Mocha Palette)
+	MochaBase    = lipgloss.Color("#1e1e2e")
+	MochaMantle  = lipgloss.Color("#181825")
+	MochaCrust   = lipgloss.Color("#11111b")
+	MochaText    = lipgloss.Color("#cdd6f4")
+	MochaSubtext = lipgloss.Color("#a6adc8")
+	MochaOverlay = lipgloss.Color("#585b70")
+	
+	Lavender     = lipgloss.Color("#b4befe")
+	Mauve        = lipgloss.Color("#cba6f7")
+	Sapphire     = lipgloss.Color("#74c7ec")
+	Blue         = lipgloss.Color("#89b4fa")
+	Green        = lipgloss.Color("#a6e3a1")
+	Yellow       = lipgloss.Color("#f9e2af")
+	Pink         = lipgloss.Color("#f5c2e7")
 
 	// Base Styles
 	HeaderStyle = lipgloss.NewStyle().
-			Foreground(Purple).
+			Foreground(Lavender).
 			Bold(true).
-			Underline(true).
 			MarginBottom(1)
 
 	TitleStyle = lipgloss.NewStyle().
-			Foreground(Pink).
+			Foreground(Mauve).
 			Bold(true)
 
 	SkillBadgeStyle = lipgloss.NewStyle().
-			Foreground(lipgloss.Color("#FFFFFF")).
+			Foreground(lipgloss.Color("#11111b")).
 			Background(Blue).
 			Padding(0, 1).
 			MarginRight(1).
@@ -38,7 +45,7 @@ var (
 
 	CardStyle = lipgloss.NewStyle().
 			Border(lipgloss.RoundedBorder()).
-			BorderForeground(Purple).
+			BorderForeground(MochaOverlay).
 			Padding(1, 2).
 			MarginBottom(1)
 
@@ -54,11 +61,11 @@ var (
 				Width(10)
 
 	TimelineRoleStyle = lipgloss.NewStyle().
-				Foreground(lipgloss.Color("#FFFFFF")).
+				Foreground(MochaText).
 				Bold(true)
 
 	TimelineCompanyStyle = lipgloss.NewStyle().
-				Foreground(Blue).
+				Foreground(Sapphire).
 				Italic(true)
 )
 
