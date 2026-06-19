@@ -166,31 +166,89 @@ func RenderProjects(selectedIndex int, width int) string {
 	doc := strings.Builder{}
 
 	doc.WriteString(HeaderStyle.Render("📂 PROJECTS") + "\n")
-	doc.WriteString("Use UP/DOWN arrows to navigate projects and press ENTER to visit their links.\n\n")
+	doc.WriteString("Use UP/DOWN arrows to navigate. Press ENTER to visit their links.\n\n")
 
-	for i, proj := range ProjectsList {
+	if len(ProjectsList) == 0 {
+		doc.WriteString(lipgloss.NewStyle().Italic(true).Foreground(MochaSubtext).Render("Loading repositories from GitHub...") + "\n")
+		return doc.String()
+	}
+
+	doc.WriteString(TitleStyle.Render("Select a Repository:") + "\n")
+	
+	// We can show a window of projects to save vertical space
+	windowSize := 4
+	startIdx := 0
+	if selectedIndex >= windowSize {
+		startIdx = selectedIndex - windowSize + 1
+	}
+	endIdx := startIdx + windowSize
+	if endIdx > len(ProjectsList) {
+		endIdx = len(ProjectsList)
+		startIdx = endIdx - windowSize
+		if startIdx < 0 {
+			startIdx = 0
+		}
+	}
+
+	// Show scroll indicators if necessary
+	if startIdx > 0 {
+		doc.WriteString(lipgloss.NewStyle().Foreground(Yellow).Render("  ▲ ... more projects ...") + "\n")
+	} else {
+		doc.WriteString("\n")
+	}
+
+	for i := startIdx; i < endIdx; i++ {
+		proj := ProjectsList[i]
+		lang := ""
+		if len(proj.Tech) > 0 && proj.Tech[0] != "" {
+			lang = fmt.Sprintf(" (%s)", proj.Tech[0])
+		}
+		
+		if i == selectedIndex {
+			itemStr := fmt.Sprintf("  ➔  %s%s", proj.Title, lang)
+			doc.WriteString(lipgloss.NewStyle().Foreground(Green).Bold(true).Render(itemStr) + "\n")
+		} else {
+			itemStr := fmt.Sprintf("     %s%s", proj.Title, lang)
+			doc.WriteString(lipgloss.NewStyle().Foreground(MochaSubtext).Render(itemStr) + "\n")
+		}
+	}
+
+	if endIdx < len(ProjectsList) {
+		doc.WriteString(lipgloss.NewStyle().Foreground(Yellow).Render("  ▼ ... more projects ...") + "\n")
+	} else {
+		doc.WriteString("\n")
+	}
+
+	doc.WriteString("\n" + lipgloss.NewStyle().Foreground(MochaOverlay).Render(strings.Repeat("─", maxVal(10, width-8))) + "\n\n")
+
+	// Render Details of the selected project
+	if selectedIndex >= 0 && selectedIndex < len(ProjectsList) {
+		proj := ProjectsList[selectedIndex]
 		var techBadges []string
 		for _, t := range proj.Tech {
-			techBadges = append(techBadges, SkillBadgeStyle.Copy().Background(lipgloss.Color("#444444")).Render(t))
+			techBadges = append(techBadges, SkillBadgeStyle.Copy().Background(Blue).Render(t))
 		}
 		techStr := strings.Join(techBadges, " ")
 
 		cardContent := fmt.Sprintf(
 			"%s\n%s\n\n%s\n%s",
-			TitleStyle.Copy().Foreground(Blue).Render(proj.Title),
+			TitleStyle.Copy().Foreground(Mauve).Render(proj.Title),
 			proj.Desc,
 			techStr,
-			lipgloss.NewStyle().Foreground(MochaSubtext).Render("🔗 "+proj.Link),
+			lipgloss.NewStyle().Foreground(Sapphire).Render("🔗 "+proj.Link),
 		)
 
-		if i == selectedIndex {
-			doc.WriteString(SelectedCardStyle.Render(cardContent) + "\n")
-		} else {
-			doc.WriteString(CardStyle.Render(cardContent) + "\n")
-		}
+		doc.WriteString(SelectedCardStyle.Render(cardContent) + "\n")
 	}
 
 	return doc.String()
+}
+
+func maxVal(a, b int) int {
+	if a > b {
+		return a
+	}
+	return b
 }
 
 // Job represents a timeline work entry
