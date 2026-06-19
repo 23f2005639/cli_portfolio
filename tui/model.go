@@ -162,7 +162,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if msg.String() == "q" || msg.String() == "ctrl+c" {
 				return m, tea.Quit
 			}
-			m.showIntro = false
+			if msg.String() == "enter" {
+				m.showIntro = false
+			}
 			return m, nil
 		}
 		// Global quit keys
@@ -320,10 +322,6 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.showIntro {
 			m.introAngleA += 0.08
 			m.introAngleB += 0.03
-			m.introTicks++
-			if m.introTicks >= 30 {
-				m.showIntro = false
-			}
 		} else {
 			if m.tickCount%5 == 0 {
 				m.cat.Update()
