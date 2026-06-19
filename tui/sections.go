@@ -43,6 +43,17 @@ var (
 			MarginRight(1).
 			MarginBottom(1)
 
+	InlineBadgeStyle = lipgloss.NewStyle().
+			Foreground(lipgloss.Color("#11111b")).
+			Background(Blue).
+			Padding(0, 1)
+
+	CategoryBadgeStyle = lipgloss.NewStyle().
+			Foreground(lipgloss.Color("#11111b")).
+			Background(Blue).
+			Padding(0, 1).
+			Width(8)
+
 	CardStyle = lipgloss.NewStyle().
 			Border(lipgloss.RoundedBorder()).
 			BorderForeground(MochaOverlay).
@@ -58,7 +69,7 @@ var (
 	TimelineYearStyle = lipgloss.NewStyle().
 				Foreground(Yellow).
 				Bold(true).
-				Width(10)
+				Width(12)
 
 	TimelineRoleStyle = lipgloss.NewStyle().
 				Foreground(MochaText).
@@ -85,7 +96,9 @@ func RenderAboutMe(width int) string {
 	doc := strings.Builder{}
 
 	doc.WriteString(HeaderStyle.Render("👋 ABOUT ME") + "\n\n")
-	doc.WriteString("Greetings, I'm Shreyas Namdeo, an AI enthusiast who spends an unhealthy amount of time trying to teach machines to think, while secretly wondering why they're still not doing my assignments. Currently, I'm delving into the world of Agentic AI—because why settle for ordinary when you can have an AI with a personality crisis? If you'd like to connect, whether to chat about AI or to share your own experiences of overestimating technology, feel free to reach out.\n\n")
+	bioText := "Greetings, I'm Shreyas Namdeo, an AI enthusiast who spends an unhealthy amount of time trying to teach machines to think, while secretly wondering why they're still not doing my assignments. Currently, I'm delving into the world of Agentic AI—because why settle for ordinary when you can have an AI with a personality crisis? If you'd like to connect, whether to chat about AI or to share your own experiences of overestimating technology, feel free to reach out."
+	bioRendered := lipgloss.NewStyle().Foreground(MochaText).Width(width - 6).Render(bioText)
+	doc.WriteString(bioRendered + "\n\n")
 
 	doc.WriteString(TitleStyle.Render("🚀 CURRENTLY LEARNING") + "\n")
 	learningItems := [][]string{
@@ -119,9 +132,9 @@ func RenderAboutMe(width int) string {
 	for _, s := range skills {
 		bar := renderProgressBar(s.Percent, 10)
 		barColored := lipgloss.NewStyle().Foreground(Green).Render(bar)
-		categoryBadge := SkillBadgeStyle.Copy().Background(Blue).Render(s.Category)
+		categoryBadge := CategoryBadgeStyle.Render(s.Category)
 		doc.WriteString(fmt.Sprintf(
-			"• %-26s %s %s %d%%\n",
+			"• %-26s %s  %s  %3d%%\n",
 			s.Name,
 			categoryBadge,
 			barColored,
@@ -226,7 +239,7 @@ func RenderProjects(selectedIndex int, width int) string {
 		proj := ProjectsList[selectedIndex]
 		var techBadges []string
 		for _, t := range proj.Tech {
-			techBadges = append(techBadges, SkillBadgeStyle.Copy().Background(Blue).Render(t))
+			techBadges = append(techBadges, InlineBadgeStyle.Render(t))
 		}
 		techStr := strings.Join(techBadges, " ")
 
@@ -238,7 +251,12 @@ func RenderProjects(selectedIndex int, width int) string {
 			lipgloss.NewStyle().Foreground(Sapphire).Render("🔗 "+proj.Link),
 		)
 
-		doc.WriteString(SelectedCardStyle.Render(cardContent) + "\n")
+		cardWidth := width - 8
+		if cardWidth < 20 {
+			cardWidth = 20
+		}
+		cardStyle := SelectedCardStyle.Copy().Width(cardWidth)
+		doc.WriteString(cardStyle.Render(cardContent) + "\n")
 	}
 
 	return doc.String()
@@ -319,12 +337,18 @@ func RenderExperience(width int) string {
 			details.WriteString("  • " + bullet + "\n")
 		}
 
+		detailsWidth := width - 15
+		if detailsWidth < 15 {
+			detailsWidth = 15
+		}
+		detailsStyle := lipgloss.NewStyle().Width(detailsWidth)
+
 		// Join Year and Details with a pipeline spacer
 		timelineRow := lipgloss.JoinHorizontal(
 			lipgloss.Top,
 			yearPart,
 			" │ ",
-			details.String(),
+			detailsStyle.Render(details.String()),
 		)
 
 		doc.WriteString(timelineRow + "\n")
@@ -333,6 +357,7 @@ func RenderExperience(width int) string {
 	return doc.String()
 }
 
+// RenderContact renders social and contact info
 // RenderContact renders social and contact info
 func RenderContact(width int) string {
 	doc := strings.Builder{}
@@ -356,7 +381,12 @@ func RenderContact(width int) string {
 		tableBuilder.WriteString(fmt.Sprintf("%s │ %s\n", label, val))
 	}
 
-	doc.WriteString(CardStyle.BorderForeground(Blue).Render(tableBuilder.String()) + "\n")
+	cardWidth := width - 8
+	if cardWidth < 20 {
+		cardWidth = 20
+	}
+	contactCardStyle := CardStyle.Copy().BorderForeground(Blue).Width(cardWidth)
+	doc.WriteString(contactCardStyle.Render(tableBuilder.String()) + "\n")
 	doc.WriteString(lipgloss.NewStyle().Italic(true).Foreground(MochaSubtext).Render("Feel free to drop a message in the Guestbook section (Page 5)!") + "\n")
 
 	return doc.String()
@@ -386,10 +416,15 @@ func RenderGuestbook(entries []db.Entry, formView string, isWriting bool, width 
 					entry.CreatedAt.Format("2006-01-02 15:04"),
 				)
 				
+				msgWidth := width - 12
+				if msgWidth < 15 {
+					msgWidth = 15
+				}
 				msgBox := lipgloss.NewStyle().
 					Border(lipgloss.NormalBorder(), false, false, false, true).
 					BorderForeground(Mauve).
 					PaddingLeft(2).
+					Width(msgWidth).
 					Render(entry.Message)
 
 				doc.WriteString(fmt.Sprintf("%s\n%s\n\n", meta, msgBox))
@@ -475,7 +510,9 @@ func RenderQuiz(activeQ int, selectedOpt int, score int, isFinished bool, submit
 
 	q := QuizQuestions[activeQ]
 	doc.WriteString(fmt.Sprintf("Question %d of %d\n\n", activeQ+1, len(QuizQuestions)))
-	doc.WriteString(TitleStyle.Copy().Foreground(Blue).Render(q.Text) + "\n\n")
+	
+	questionStyle := TitleStyle.Copy().Foreground(Blue).Width(width - 8)
+	doc.WriteString(questionStyle.Render(q.Text) + "\n\n")
 
 	for i, opt := range q.Options {
 		indicator := " [ ] "
@@ -486,7 +523,12 @@ func RenderQuiz(activeQ int, selectedOpt int, score int, isFinished bool, submit
 			style = style.Foreground(Green).Bold(true)
 		}
 
-		doc.WriteString(style.Render(fmt.Sprintf("%s%s", indicator, opt)) + "\n")
+		optWidth := width - 14
+		if optWidth < 15 {
+			optWidth = 15
+		}
+		optStyle := style.Width(optWidth)
+		doc.WriteString(optStyle.Render(fmt.Sprintf("%s%s", indicator, opt)) + "\n")
 	}
 
 	doc.WriteString("\n")
