@@ -56,6 +56,13 @@ type Model struct {
 	quizIsFinished  bool
 	quizSubmitted   bool
 	quizFeedback    string
+
+	// Intro Screen State
+	showIntro   bool
+	introAngleA float64
+	introAngleB float64
+	introTicks  int
+	tickCount   int
 }
 
 const (
@@ -111,6 +118,11 @@ func NewModel(dbConn *sql.DB, user, ip, keyFinger, githubUser string) Model {
 		cat:          NewCat(),
 		inputs:       inputs,
 		activeInput:  0,
+		showIntro:    true,
+		introAngleA:  0.0,
+		introAngleB:  0.0,
+		introTicks:   0,
+		tickCount:    0,
 	}
 
 	model.loadGuestbook()
@@ -135,7 +147,7 @@ func (m Model) Init() tea.Cmd {
 }
 
 func tickCmd() tea.Cmd {
-	return tea.Tick(time.Millisecond*500, func(t time.Time) tea.Msg {
+	return tea.Tick(time.Millisecond*100, func(t time.Time) tea.Msg {
 		return TickMsg(t)
 	})
 }
@@ -146,6 +158,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	switch msg := msg.(type) {
 	case tea.KeyMsg:
+		if m.showIntro {
+			if msg.String() == "q" || msg.String() == "ctrl+c" {
+				return m, tea.Quit
+			}
+			m.showIntro = false
+			return m, nil
+		}
 		// Global quit keys
 		if m.isWriting {
 			// In writing mode, let's handle inputs
@@ -297,12 +316,22 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 
 	case TickMsg:
-		m.cat.Update()
-		// Sleep check: if user is idle, cat goes to sleep
-		if m.cat.TicksLeft == 0 && m.cat.State != StateSleeping {
-			// 10% chance to fall asleep each tick if idle
-			// Wait, let's keep it simple: if ticks left is 0, let it rest
-			m.cat.State = StateIdle
+		m.tickCount++
+		if m.showIntro {
+			m.introAngleA += 0.08
+			m.introAngleB += 0.03
+			m.introTicks++
+			if m.introTicks >= 30 {
+				m.showIntro = false
+			}
+		} else {
+			if m.tickCount%5 == 0 {
+				m.cat.Update()
+				// Sleep check: if user is idle, cat goes to sleep
+				if m.cat.TicksLeft == 0 && m.cat.State != StateSleeping {
+					m.cat.State = StateIdle
+				}
+			}
 		}
 		return m, tickCmd()
 
@@ -345,6 +374,10 @@ func (m *Model) restartQuiz() {
 func (m Model) View() string {
 	if m.width < 60 || m.height < 15 {
 		return "Terminal too small. Please enlarge your terminal window."
+	}
+
+	if m.showIntro {
+		return RenderIntro(m.width, m.height, m.introAngleA, m.introAngleB)
 	}
 
 	// Sidebar block

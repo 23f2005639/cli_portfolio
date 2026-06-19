@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"math"
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
@@ -77,6 +78,23 @@ var (
 
 	TimelineCompanyStyle = lipgloss.NewStyle().
 				Foreground(Sapphire).
+				Italic(true)
+
+	TorusStyle = lipgloss.NewStyle().
+				Foreground(lipgloss.Color("#585b70"))
+
+	BoxBorderStyle = lipgloss.NewStyle().
+				Foreground(Green)
+
+	IntroTitleStyle = lipgloss.NewStyle().
+				Foreground(Mauve).
+				Bold(true)
+
+	IntroSubtitleStyle = lipgloss.NewStyle().
+				Foreground(Yellow)
+
+	IntroInstructStyle = lipgloss.NewStyle().
+				Foreground(MochaText).
 				Italic(true)
 )
 
@@ -542,3 +560,123 @@ func RenderQuiz(activeQ int, selectedOpt int, score int, isFinished bool, submit
 
 	return doc.String()
 }
+
+// RenderIntro renders a full-screen rotating 3D ASCII torus with centered welcome box
+func RenderIntro(width, height int, A, B float64) string {
+	R1 := 0.9
+	R2 := 2.0
+	K2 := 5.0
+	
+	K1 := float64(width) * K2 * 3.0 / (8.0 * (R1 + R2))
+	if float64(height)*2.0 < float64(width) {
+		K1 = float64(height) * K2 * 1.5 / (R1 + R2)
+	}
+
+	screen := make([][]byte, height)
+	for i := range screen {
+		screen[i] = make([]byte, width)
+		for j := range screen[i] {
+			screen[i][j] = ' '
+		}
+	}
+	
+	zbuffer := make([][]float64, height)
+	for i := range zbuffer {
+		zbuffer[i] = make([]float64, width)
+	}
+
+	cosA, sinA := math.Cos(A), math.Sin(A)
+	cosB, sinB := math.Cos(B), math.Sin(B)
+
+	thetaStep := 0.07
+	phiStep := 0.02
+
+	for theta := 0.0; theta < 2*math.Pi; theta += thetaStep {
+		costheta, sintheta := math.Cos(theta), math.Sin(theta)
+		for phi := 0.0; phi < 2*math.Pi; phi += phiStep {
+			cosphi, sinphi := math.Cos(phi), math.Sin(phi)
+
+			circleX := R2 + R1*costheta
+			circleY := R1*sintheta
+
+			x := circleX*(cosB*cosphi+sinA*sinB*sinphi) - circleY*cosA*sinB
+			y := circleX*(sinB*cosphi-sinA*cosB*sinphi) + circleY*cosA*cosB
+			z := K2 + cosA*circleX*sinphi + circleY*sinA
+			ooz := 1.0 / z
+
+			xp := int(float64(width)/2.0 + K1*ooz*x*2.0)
+			yp := int(float64(height)/2.0 + K1*ooz*y)
+
+			if xp >= 0 && xp < width && yp >= 0 && yp < height {
+				L := cosphi*costheta*sinB - cosA*costheta*sinphi - sinA*sintheta + cosB*(cosA*sintheta-costheta*sinA*sinphi)
+				
+				if L > 0 {
+					if ooz > zbuffer[yp][xp] {
+						zbuffer[yp][xp] = ooz
+						chars := ".,-~:;=!*#$@"
+						luminanceIdx := int(L * 8)
+						if luminanceIdx < 0 {
+							luminanceIdx = 0
+						}
+						if luminanceIdx >= len(chars) {
+							luminanceIdx = len(chars) - 1
+						}
+						screen[yp][xp] = chars[luminanceIdx]
+					}
+				}
+			}
+		}
+	}
+
+	boxW := 42
+	boxH := 7
+	bx := (width - boxW) / 2
+	by := (height - boxH) / 2
+
+	var rows []string
+	for y := 0; y < height; y++ {
+		if y < by || y >= by+boxH || bx < 0 || by < 0 {
+			rows = append(rows, TorusStyle.Render(string(screen[y])))
+		} else {
+			leftPart := TorusStyle.Render(string(screen[y][0:bx]))
+			rightPart := TorusStyle.Render(string(screen[y][bx+boxW : width]))
+
+			var middlePart string
+			if y == by || y == by+boxH-1 {
+				borderStr := strings.Repeat("─", boxW-2)
+				if y == by {
+					middlePart = BoxBorderStyle.Render("╭" + borderStr + "╮")
+				} else {
+					middlePart = BoxBorderStyle.Render("╰" + borderStr + "╯")
+				}
+			} else {
+				leftBorder := BoxBorderStyle.Render("│")
+				rightBorder := BoxBorderStyle.Render("│")
+
+				contentIndex := y - by - 1
+				var contentText string
+				switch contentIndex {
+				case 0:
+					text := "✨ SHREYAS NAMDEO ✨"
+					padding := (boxW - 2 - len(text)) / 2
+					contentText = strings.Repeat(" ", padding) + IntroTitleStyle.Render(text) + strings.Repeat(" ", boxW-2-padding-len(text))
+				case 1:
+					text := "CLI PORTFOLIO SERVER"
+					padding := (boxW - 2 - len(text)) / 2
+					contentText = strings.Repeat(" ", padding) + IntroSubtitleStyle.Render(text) + strings.Repeat(" ", boxW-2-padding-len(text))
+				case 3:
+					text := "[ Press any key to continue ]"
+					padding := (boxW - 2 - len(text)) / 2
+					contentText = strings.Repeat(" ", padding) + IntroInstructStyle.Render(text) + strings.Repeat(" ", boxW-2-padding-len(text))
+				default:
+					contentText = strings.Repeat(" ", boxW-2)
+				}
+				middlePart = leftBorder + contentText + rightBorder
+			}
+			rows = append(rows, leftPart+middlePart+rightPart)
+		}
+	}
+
+	return strings.Join(rows, "\n")
+}
+
