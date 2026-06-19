@@ -69,43 +69,65 @@ var (
 				Italic(true)
 )
 
-// RenderAboutMe renders the About Me section
+// RenderProgressBar draws a text-based progress bar using block characters
+func renderProgressBar(percent int, barWidth int) string {
+	filledCount := (percent * barWidth) / 100
+	emptyCount := barWidth - filledCount
+
+	filled := strings.Repeat("█", filledCount)
+	empty := strings.Repeat("░", emptyCount)
+
+	return filled + empty
+}
+
+// RenderAboutMe renders the About Me section personalized for Shreyas Namdeo
 func RenderAboutMe(width int) string {
 	doc := strings.Builder{}
 
 	doc.WriteString(HeaderStyle.Render("👋 ABOUT ME") + "\n\n")
-	doc.WriteString("Hi! I'm a passionate Software Engineer building high-performance systems and beautiful interactive experiences.\n")
-	doc.WriteString("I love exploring terminal user interfaces (TUIs), retro computing, low-level systems, and DevOps.\n\n")
+	doc.WriteString("Greetings, I'm Shreyas Namdeo, an AI enthusiast who spends an unhealthy amount of time trying to teach machines to think, while secretly wondering why they're still not doing my assignments. Currently, I'm delving into the world of Agentic AI—because why settle for ordinary when you can have an AI with a personality crisis? If you'd like to connect, whether to chat about AI or to share your own experiences of overestimating technology, feel free to reach out.\n\n")
 
-	doc.WriteString(TitleStyle.Render("🛠️ TECH STACK") + "\n\n")
-
-	// Group skills
-	languages := []string{"Go", "Python", "TypeScript", "JavaScript", "C++", "SQL"}
-	frameworks := []string{"React", "Next.js", "Bubble Tea", "Express", "FastAPI"}
-	devops := []string{"Docker", "Kubernetes", "AWS", "Azure", "GitHub Actions", "Linux"}
-
-	doc.WriteString("Languages:  ")
-	for _, lang := range languages {
-		doc.WriteString(SkillBadgeStyle.Copy().Background(Mauve).Render(lang) + " ")
+	doc.WriteString(TitleStyle.Render("🚀 CURRENTLY LEARNING") + "\n")
+	learningItems := [][]string{
+		{"Agentic AI", "Building autonomous agents with LangChain & LlamaIndex"},
+		{"Python for ML", "Data pipelines, fine-tuning, RAG systems"},
+		{"System Design", "Scalable architectures and distributed systems"},
+		{"Open Source", "Contributing to projects I use daily"},
 	}
-	doc.WriteString("\n\n")
-
-	doc.WriteString("Frameworks: ")
-	for _, fw := range frameworks {
-		doc.WriteString(SkillBadgeStyle.Copy().Background(Blue).Render(fw) + " ")
+	for _, item := range learningItems {
+		label := lipgloss.NewStyle().Foreground(Yellow).Bold(true).Render(item[0])
+		doc.WriteString(fmt.Sprintf("• %s: %s\n", label, item[1]))
 	}
-	doc.WriteString("\n\n")
+	doc.WriteString("\n")
 
-	doc.WriteString("DevOps:     ")
-	for _, tool := range devops {
-		doc.WriteString(SkillBadgeStyle.Copy().Background(Green).Foreground(lipgloss.Color("#000000")).Render(tool) + " ")
+	doc.WriteString(TitleStyle.Render("📊 CAPABILITY MATRIX") + "\n")
+	skills := []struct {
+		Name     string
+		Category string
+		Percent  int
+	}{
+		{"Python", "Core", 90},
+		{"LangChain / LlamaIndex", "AI/ML", 87},
+		{"RAG & Agentic Systems", "AI/ML", 85},
+		{"OpenAI / HuggingFace APIs", "AI/ML", 83},
+		{"Machine Learning", "AI/ML", 76},
+		{"FastAPI / REST", "Web", 80},
+		{"React / TypeScript", "Web", 74},
+		{"Docker / Linux", "Infra", 70},
 	}
-	doc.WriteString("\n\n")
 
-	doc.WriteString(TitleStyle.Render("🌱 CURRENT INTERESTS") + "\n")
-	doc.WriteString("• Building secure, lightweight terminal utilities served over SSH.\n")
-	doc.WriteString("• Containerizing legacy services and migrating them to Kubernetes.\n")
-	doc.WriteString("• Fine-tuning AI developer agents and automate workflows.\n")
+	for _, s := range skills {
+		bar := renderProgressBar(s.Percent, 10)
+		barColored := lipgloss.NewStyle().Foreground(Green).Render(bar)
+		categoryBadge := SkillBadgeStyle.Copy().Background(Blue).Render(s.Category)
+		doc.WriteString(fmt.Sprintf(
+			"• %-26s %s %s %d%%\n",
+			s.Name,
+			categoryBadge,
+			barColored,
+			s.Percent,
+		))
+	}
 
 	return doc.String()
 }
@@ -120,22 +142,22 @@ type Project struct {
 
 var ProjectsList = []Project{
 	{
-		Title: "SSH Terminal Portfolio",
-		Desc:  "You are looking at it! A high-performance SSH-accessible developer portfolio with animations and an interactive guestbook.",
-		Tech:  []string{"Go", "Wish", "Bubble Tea", "Lip Gloss", "SQLite"},
-		Link:  "github.com/shreyas/ssh-portfolio",
+		Title: "Arduino-Weather-Station",
+		Desc:  "A self-contained environmental monitoring station built on the Arduino Uno R4 WiFi. It reads temperature and humidity from a DHT22 sensor and barometric pressure from a BMP280, displays data on a SH1106 OLED across six rotating screens, and serves a live web dashboard.",
+		Tech:  []string{"TypeScript", "Arduino", "C++"},
+		Link:  "github.com/23f2005639/Arduino-Weather-Station",
 	},
 	{
-		Title: "Distributed Task Scheduler",
-		Desc:  "A lightweight, highly resilient task scheduler in Go that guarantees at-least-once task execution across distributed nodes.",
-		Tech:  []string{"Go", "gRPC", "Redis", "Protobuf"},
-		Link:  "github.com/shreyas/dist-scheduler",
+		Title: "banana-classifier",
+		Desc:  "A machine learning classifier repository built to detect and classify bananas.",
+		Tech:  []string{"Python", "Machine Learning"},
+		Link:  "github.com/23f2005639/banana-classifier",
 	},
 	{
-		Title: "Retro CLI Game Suite",
-		Desc:  "A collection of classic arcade games (Snake, Tetris, Pong) built to run natively in any modern virtual terminal emulator.",
-		Tech:  []string{"Python", "Curses", "Asyncio"},
-		Link:  "github.com/shreyas/cli-games",
+		Title: "brain_tumor_detector",
+		Desc:  "A convolutional neural network (CNN) model built to detect brain tumors via MRI scans.",
+		Tech:  []string{"Jupyter Notebook", "Python", "CNN"},
+		Link:  "github.com/23f2005639/brain_tumor_detector",
 	},
 }
 
@@ -249,19 +271,18 @@ func RenderContact(width int) string {
 	doc := strings.Builder{}
 
 	doc.WriteString(HeaderStyle.Render("📬 CONTACT INFO") + "\n\n")
-	doc.WriteString("Let's connect! I am always open to discussing new projects, technical writing, or career opportunities.\n\n")
+	doc.WriteString("Let's connect! I am always open to discussing new projects, collaboration, or career opportunities.\n\n")
 
 	contactItems := [][]string{
-		{"🌐 Website", "shreyas.dev"},
-		{"🐙 GitHub", "github.com/shreyas"},
-		{"💼 LinkedIn", "linkedin.com/in/shreyas"},
-		{"📧 Email", "shreyas@example.com"},
-		{"🐦 Twitter/X", "twitter.com/shreyas_dev"},
+		{"🌐 Github Profile", "github.com/23f2005639"},
+		{"💼 LinkedIn", "linkedin.com/in/shreyas-namdeo-2119b0290"},
+		{"📧 Email", "namdeoshreyaslink@gmail.com"},
+		{"📧 Alt Email", "namdeoshreyas@gmail.com"},
 	}
 
 	tableBuilder := strings.Builder{}
 	for _, item := range contactItems {
-		label := lipgloss.NewStyle().Foreground(Yellow).Bold(true).Width(15).Render(item[0])
+		label := lipgloss.NewStyle().Foreground(Yellow).Bold(true).Width(17).Render(item[0])
 		val := lipgloss.NewStyle().Foreground(Blue).Render(item[1])
 		tableBuilder.WriteString(fmt.Sprintf("%s │ %s\n", label, val))
 	}
@@ -305,6 +326,107 @@ func RenderGuestbook(entries []db.Entry, formView string, isWriting bool, width 
 				doc.WriteString(fmt.Sprintf("%s\n%s\n\n", meta, msgBox))
 			}
 		}
+	}
+
+	return doc.String()
+}
+
+// QuizQuestion represents a single question in the TUI interactive quiz
+type QuizQuestion struct {
+	Text    string
+	Options []string
+	Correct int
+}
+
+var QuizQuestions = []QuizQuestion{
+	{
+		Text: "What does RAG stand for in the context of Large Language Models?",
+		Options: []string{
+			"Random Access Generation",
+			"Retrieval-Augmented Generation",
+			"Reciprocal Action Gradient",
+			"Read-Apply-Generate",
+		},
+		Correct: 1,
+	},
+	{
+		Text: "Which library is most popular for building multi-agent state machines in Python?",
+		Options: []string{
+			"LangGraph",
+			"TensorFlow",
+			"FastAPI",
+			"NumPy",
+		},
+		Correct: 0,
+	},
+	{
+		Text: "What is the main advantage of a pure-Go SQLite driver (like modernc.org/sqlite)?",
+		Options: []string{
+			"It is faster than standard C-based drivers",
+			"It doesn't require CGO/GCC, enabling easy cross-compilation",
+			"It supports distributed replication out of the box",
+			"It is written in Python",
+		},
+		Correct: 1,
+	},
+	{
+		Text: "What does the temperature parameter control in LLM sampling?",
+		Options: []string{
+			"The GPU heat dissipation rate",
+			"The creativity and randomness of generated text",
+			"The maximum token count of context window",
+			"The networking timeout delay",
+		},
+		Correct: 1,
+	},
+}
+
+// RenderQuiz renders the interactive TUI quiz game
+func RenderQuiz(activeQ int, selectedOpt int, score int, isFinished bool, submitted bool, showFeedback string, width int) string {
+	doc := strings.Builder{}
+
+	doc.WriteString(HeaderStyle.Render("🧠 AI/ML TERMINAL QUIZ") + "\n\n")
+
+	if isFinished {
+		doc.WriteString(TitleStyle.Render("🎉 QUIZ COMPLETED!") + "\n\n")
+		doc.WriteString(fmt.Sprintf("Your Final Score: %s\n\n", lipgloss.NewStyle().Foreground(Green).Bold(true).Render(fmt.Sprintf("%d / %d", score, len(QuizQuestions)))))
+
+		var rating string
+		if score == len(QuizQuestions) {
+			rating = "Excellent! You are an AI/ML Master! 🤖"
+		} else if score >= len(QuizQuestions)-1 {
+			rating = "Great job! You know your agentic systems! 🧠"
+		} else {
+			rating = "Nice try! Keep learning in public! 🌱"
+		}
+		doc.WriteString(lipgloss.NewStyle().Foreground(Yellow).Render(rating) + "\n\n")
+		doc.WriteString("Press [R] to restart the quiz, or use tab/number keys to navigate elsewhere.\n")
+		return doc.String()
+	}
+
+	q := QuizQuestions[activeQ]
+	doc.WriteString(fmt.Sprintf("Question %d of %d\n\n", activeQ+1, len(QuizQuestions)))
+	doc.WriteString(TitleStyle.Copy().Foreground(Blue).Render(q.Text) + "\n\n")
+
+	for i, opt := range q.Options {
+		indicator := " [ ] "
+		style := lipgloss.NewStyle().Foreground(MochaText)
+
+		if i == selectedOpt {
+			indicator = " [➔] "
+			style = style.Foreground(Green).Bold(true)
+		}
+
+		doc.WriteString(style.Render(fmt.Sprintf("%s%s", indicator, opt)) + "\n")
+	}
+
+	doc.WriteString("\n")
+
+	if submitted {
+		doc.WriteString(showFeedback + "\n\n")
+		doc.WriteString("Press [ENTER] to continue...\n")
+	} else {
+		doc.WriteString("Use UP/DOWN arrows (or J/K) to select your answer and press [ENTER] to submit!\n")
 	}
 
 	return doc.String()

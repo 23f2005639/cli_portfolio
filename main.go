@@ -3,13 +3,16 @@ package main
 import (
 	"context"
 	"crypto/md5"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
 	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -86,6 +89,16 @@ func main() {
 	signal.Notify(done, os.Interrupt, syscall.SIGINT, syscall.SIGTERM)
 	log.Printf("Starting SSH server on %s:%d", host, port)
 	
+	// Dynamically load GitHub repositories in the background
+	go func() {
+		log.Println("fetching github repos dynamically...")
+		repos := fetchGithubRepos("23f2005639")
+		if len(repos) > 0 {
+			tui.ProjectsList = repos
+			log.Printf("successfully loaded %d repositories from github", len(repos))
+		}
+	}()
+
 	go func() {
 		if err = s.ListenAndServe(); err != nil && !errors.Is(err, ssh.ErrServerClosed) {
 			log.Fatalln("Could not start server listener", err)
@@ -102,16 +115,60 @@ func main() {
 }
 
 // resolveGithubUser resolves a github username by checking public keys if possible.
-// In practice, since there is no reverse lookup, we return an empty string or a stub.
-// To impress visitors, if the user name they logged in with matches a github username,
-// we could do a verify lookup (e.g. check if they own the key by pulling github.com/user.keys)
 func resolveGithubUser(pubKey ssh.PublicKey) string {
-	// If you want a cool trick:
-	// We can check if they logged in with ssh username like shreyas (e.g. ssh shreyas@host).
-	// If the username is not "git" or "guest" or "admin", we can fetch `https://github.com/<username>.keys`
-	// and verify if the public key they used matches any key on their Github account.
-	// If it does, we successfully verified their identity! This is extremely secure and super cool.
-	
-	// We will implement this identity verification in the SSH handler.
 	return ""
+}
+
+type GHRepo struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	HTMLURL     string `json:"html_url"`
+	Language    string `json:"language"`
+	Fork        bool   `json:"fork"`
+}
+
+func fetchGithubRepos(username string) []tui.Project {
+	client := &http.Client{Timeout: 5 * time.Second}
+	resp, err := client.Get(fmt.Sprintf("https://api.github.com/users/%s/repos?sort=updated&per_page=10", username))
+	if err != nil {
+		log.Printf("failed to fetch github repos: %v", err)
+		return nil
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		log.Printf("github API returned status: %d", resp.StatusCode)
+		return nil
+	}
+
+	var ghRepos []GHRepo
+	if err := json.NewDecoder(resp.Body).Decode(&ghRepos); err != nil {
+		log.Printf("failed to decode github repos: %v", err)
+		return nil
+	}
+
+	var projects []tui.Project
+	for _, r := range ghRepos {
+		if r.Fork {
+			continue
+		}
+
+		tech := []string{r.Language}
+		if r.Language == "" {
+			tech = []string{"GitHub Project"}
+		}
+
+		desc := r.Description
+		if desc == "" {
+			desc = "No description provided."
+		}
+
+		projects = append(projects, tui.Project{
+			Title: r.Name,
+			Desc:  desc,
+			Tech:  tech,
+			Link:  strings.TrimPrefix(r.HTMLURL, "https://"),
+		})
+	}
+	return projects
 }

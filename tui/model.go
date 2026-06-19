@@ -48,6 +48,14 @@ type Model struct {
 	inputs        []textinput.Model
 	activeInput   int
 	recentEntries []db.Entry
+
+	// Quiz State
+	quizActiveQ     int
+	quizSelectedOpt int
+	quizScore       int
+	quizIsFinished  bool
+	quizSubmitted   bool
+	quizFeedback    string
 }
 
 const (
@@ -56,6 +64,7 @@ const (
 	tabExperience
 	tabContact
 	tabGuestbook
+	tabQuiz
 )
 
 var tabNames = []string{
@@ -64,6 +73,7 @@ var tabNames = []string{
 	"3. Experience",
 	"4. Contact",
 	"5. Guestbook",
+	"6. AI/ML Quiz",
 }
 
 // NewModel creates an initial state
@@ -186,7 +196,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "q", "ctrl+c":
 			return m, tea.Quit
 
-		// Direct Tab Access (1-5 keys)
+		// Direct Tab Access (1-6 keys)
 		case "1":
 			m.activeTab = tabAbout
 			m.cat.SetState(StateCurious, "Ooh, learning about Shreyas?")
@@ -202,6 +212,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "5":
 			m.activeTab = tabGuestbook
 			m.cat.SetState(StateIdle, "Read what others said!")
+		case "6":
+			m.activeTab = tabQuiz
+			m.cat.SetState(StateCurious, "A quiz! Do you know your AI/ML stuff?")
 
 		// Tab navigation
 		case "tab":
@@ -218,6 +231,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.triggerTabReaction()
 			} else if m.activeTab == tabProjects {
 				m.selectedProj = (m.selectedProj - 1 + len(ProjectsList)) % len(ProjectsList)
+			} else if m.activeTab == tabQuiz && !m.quizIsFinished && !m.quizSubmitted {
+				m.quizSelectedOpt = (m.quizSelectedOpt - 1 + len(QuizQuestions[m.quizActiveQ].Options)) % len(QuizQuestions[m.quizActiveQ].Options)
 			}
 		case "down", "j":
 			if m.focus == FocusSidebar {
@@ -225,6 +240,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.triggerTabReaction()
 			} else if m.activeTab == tabProjects {
 				m.selectedProj = (m.selectedProj + 1) % len(ProjectsList)
+			} else if m.activeTab == tabQuiz && !m.quizIsFinished && !m.quizSubmitted {
+				m.quizSelectedOpt = (m.quizSelectedOpt + 1) % len(QuizQuestions[m.quizActiveQ].Options)
 			}
 
 		case "enter":
@@ -237,6 +254,34 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.activeInput = 0
 				m.inputs[0].Focus()
 				m.cat.SetState(StateCurious, "What would you like to write?")
+			} else if m.activeTab == tabQuiz && m.focus == FocusContent {
+				if m.quizIsFinished {
+					m.restartQuiz()
+				} else if m.quizSubmitted {
+					m.quizActiveQ++
+					m.quizSubmitted = false
+					m.quizSelectedOpt = 0
+					if m.quizActiveQ >= len(QuizQuestions) {
+						m.quizIsFinished = true
+						m.cat.SetState(StateHappy, "Woohoo! You completed the quiz!")
+					} else {
+						m.cat.SetState(StateCurious, fmt.Sprintf("Question %d! Stay focused!", m.quizActiveQ+1))
+					}
+				} else {
+					// Validate answer
+					q := QuizQuestions[m.quizActiveQ]
+					if m.quizSelectedOpt == q.Correct {
+						m.quizScore++
+						m.quizFeedback = lipgloss.NewStyle().Foreground(Green).Bold(true).Render("✅ CORRECT!")
+						m.cat.SetState(StateHappy, "Purr! That is correct!")
+					} else {
+						m.quizFeedback = lipgloss.NewStyle().Foreground(lipgloss.Color("#f38ba8")).Bold(true).Render(
+							fmt.Sprintf("❌ INCORRECT! Correct answer: %s", q.Options[q.Correct]),
+						)
+						m.cat.SetState(StateCurious, "Aww, not quite right!")
+					}
+					m.quizSubmitted = true
+				}
 			}
 		case "w", "W":
 			if m.activeTab == tabGuestbook {
@@ -244,6 +289,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.activeInput = 0
 				m.inputs[0].Focus()
 				m.cat.SetState(StateCurious, "What would you like to write?")
+			}
+		case "r", "R":
+			if m.activeTab == tabQuiz && m.focus == FocusContent {
+				m.restartQuiz()
 			}
 		}
 
@@ -274,10 +323,22 @@ func (m *Model) triggerTabReaction() {
 	case tabExperience:
 		m.cat.SetState(StateIdle, "Impressive timeline, right?")
 	case tabContact:
-		m.cat.SetState(StateHappy, "Drop an email! Meow!")
+		m.cat.SetState(StateHappy, "Let's be friends!")
 	case tabGuestbook:
 		m.cat.SetState(StateCurious, "Leave a mark on the wall!")
+	case tabQuiz:
+		m.cat.SetState(StateCurious, "A quiz! Do you know your AI/ML stuff?")
 	}
+}
+
+func (m *Model) restartQuiz() {
+	m.quizActiveQ = 0
+	m.quizSelectedOpt = 0
+	m.quizScore = 0
+	m.quizIsFinished = false
+	m.quizSubmitted = false
+	m.quizFeedback = ""
+	m.cat.SetState(StateIdle, "Let's start the quiz again!")
 }
 
 // View renders the TUI layout
@@ -365,6 +426,8 @@ func (m Model) View() string {
 			formView = formBuilder.String()
 		}
 		contentStr = RenderGuestbook(m.recentEntries, formView, m.isWriting, contentWidth)
+	case tabQuiz:
+		contentStr = RenderQuiz(m.quizActiveQ, m.quizSelectedOpt, m.quizScore, m.quizIsFinished, m.quizSubmitted, m.quizFeedback, contentWidth)
 	}
 
 	contentBox := lipgloss.NewStyle().
@@ -391,9 +454,11 @@ func (m Model) View() string {
 		Padding(0, 2).
 		Width(m.width)
 
-	footerText := "Navigate Sidebar: [Arrows Up/Down / J/K]  •  Switch Focus: [Tab]  •  Direct Tabs: [1-5]  •  Quit: [Q]"
+	footerText := "Navigate Sidebar: [Arrows Up/Down / J/K]  •  Switch Focus: [Tab]  •  Direct Tabs: [1-6]  •  Quit: [Q]"
 	if m.isWriting {
 		footerText = "Writing in guestbook... [Esc] to exit editing mode"
+	} else if m.activeTab == tabQuiz && m.focus == FocusContent {
+		footerText = "Navigate Quiz: [Arrows Up/Down]  •  Select/Next: [Enter]  •  Restart Quiz: [R]  •  Sidebar: [Tab]"
 	}
 	footer := footerStyle.Render(footerText)
 
