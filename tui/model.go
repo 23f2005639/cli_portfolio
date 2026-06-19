@@ -297,6 +297,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 						m.quizFeedback = lipgloss.NewStyle().Foreground(Green).Bold(true).Render("✅ CORRECT!")
 						m.slime.SetState(StateHappy, "Wiggle! Correct!")
 					} else {
+						correctText := q.Options[q.Correct]
+						m.quizFeedback = fmt.Sprintf(
+							"%s\nCorrect answer: %s",
+							lipgloss.NewStyle().Foreground(Pink).Bold(true).Render("❌ INCORRECT!"),
+							lipgloss.NewStyle().Foreground(Yellow).Render(correctText),
+						)
 						m.slime.SetState(StateCurious, "Splat! Not quite right!")
 					}
 					m.quizSubmitted = true
