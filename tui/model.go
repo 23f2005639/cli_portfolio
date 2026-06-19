@@ -41,7 +41,7 @@ type Model struct {
 	resolvedName string
 
 	// Animated Pet
-	donut *Donut
+	slime *Slime
 
 	// Guestbook Form
 	isWriting     bool
@@ -115,7 +115,7 @@ func NewModel(dbConn *sql.DB, user, ip, keyFinger, githubUser string) Model {
 		sshIP:        ip,
 		sshKeyFinger: keyFinger,
 		resolvedName: githubUser,
-		donut:        NewDonut(),
+		slime:        NewSlime(),
 		inputs:       inputs,
 		activeInput:  0,
 		showIntro:    true,
@@ -174,7 +174,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			switch msg.String() {
 			case "esc":
 				m.isWriting = false
-				m.donut.SetState(StateIdle, "Back to viewing! Staying fresh!")
+				m.slime.SetState(StateIdle, "Back to viewing! Slurp!")
 			case "tab", "shift+tab":
 				// Toggle between inputs
 				m.inputs[m.activeInput].Blur()
@@ -201,7 +201,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 						}
 						m.inputs[1].SetValue("")
 						m.isWriting = false
-						m.donut.SetState(StateHappy, fmt.Sprintf("Sprinkles! Thanks for signing, %s!", name))
+						m.slime.SetState(StateHappy, fmt.Sprintf("Squishy thanks for signing, %s! Bouncy!", name))
 					}
 				}
 			default:
@@ -221,22 +221,22 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// Direct Tab Access (1-6 keys)
 		case "1":
 			m.activeTab = tabAbout
-			m.donut.SetState(StateCurious, "Glazed with curiosity about the human!")
+			m.slime.SetState(StateCurious, "Glop! A slime's guide to Shreyas!")
 		case "2":
 			m.activeTab = tabProjects
-			m.donut.SetState(StateIdle, "These projects are decorated with skills!")
+			m.slime.SetState(StateIdle, "Wiggle! Look at these sweet repos!")
 		case "3":
 			m.activeTab = tabExperience
-			m.donut.SetState(StateCurious, "A rich recipe of experience!")
+			m.slime.SetState(StateCurious, "Squish! Quite a solid recipe of experience!")
 		case "4":
 			m.activeTab = tabContact
-			m.donut.SetState(StateHappy, "Sweet! Let's get in touch!")
+			m.slime.SetState(StateHappy, "Sticky! Let's get in touch!")
 		case "5":
 			m.activeTab = tabGuestbook
-			m.donut.SetState(StateIdle, "Sign the guestbook, make it frosted!")
+			m.slime.SetState(StateIdle, "Wobble! Sign the guestbook!")
 		case "6":
 			m.activeTab = tabQuiz
-			m.donut.SetState(StateCurious, "Test your intelligence! Glazed or confused?")
+			m.slime.SetState(StateCurious, "Test your brain dough! Bouncing with questions!")
 
 		// Tab navigation
 		case "tab":
@@ -270,12 +270,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.activeTab == tabProjects && m.focus == FocusContent {
 				// React on project visit trigger
 				proj := ProjectsList[m.selectedProj]
-				m.donut.SetState(StateHappy, fmt.Sprintf("Rolling over to %s!", proj.Title))
+				m.slime.SetState(StateHappy, fmt.Sprintf("Bouncing over to %s!", proj.Title))
 			} else if m.activeTab == tabGuestbook {
 				m.isWriting = true
 				m.activeInput = 0
 				m.inputs[0].Focus()
-				m.donut.SetState(StateCurious, "Time to write! Frosting the page...")
+				m.slime.SetState(StateCurious, "Wiggle! Writing a message...")
 			} else if m.activeTab == tabQuiz && m.focus == FocusContent {
 				if m.quizIsFinished {
 					m.restartQuiz()
@@ -285,9 +285,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					m.quizSelectedOpt = 0
 					if m.quizActiveQ >= len(QuizQuestions) {
 						m.quizIsFinished = true
-						m.donut.SetState(StateHappy, "Sweet victory! You completed the quiz!")
+						m.slime.SetState(StateHappy, "Slime victory! You completed the quiz!")
 					} else {
-						m.donut.SetState(StateCurious, fmt.Sprintf("Question %d! Keep cooking!", m.quizActiveQ+1))
+						m.slime.SetState(StateCurious, fmt.Sprintf("Question %d! Stay bouncy!", m.quizActiveQ+1))
 					}
 				} else {
 					// Validate answer
@@ -295,12 +295,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					if m.quizSelectedOpt == q.Correct {
 						m.quizScore++
 						m.quizFeedback = lipgloss.NewStyle().Foreground(Green).Bold(true).Render("✅ CORRECT!")
-						m.donut.SetState(StateHappy, "Sprinkles! That is correct!")
+						m.slime.SetState(StateHappy, "Wiggle! Correct!")
 					} else {
-						m.quizFeedback = lipgloss.NewStyle().Foreground(lipgloss.Color("#f38ba8")).Bold(true).Render(
-							fmt.Sprintf("❌ INCORRECT! Correct answer: %s", q.Options[q.Correct]),
-						)
-						m.donut.SetState(StateCurious, "D'oh! Not quite right!")
+						m.slime.SetState(StateCurious, "Splat! Not quite right!")
 					}
 					m.quizSubmitted = true
 				}
@@ -310,7 +307,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.isWriting = true
 				m.activeInput = 0
 				m.inputs[0].Focus()
-				m.donut.SetState(StateCurious, "Time to write! Frosting the page...")
+				m.slime.SetState(StateCurious, "Wiggle! Writing a message...")
 			}
 		case "r", "R":
 			if m.activeTab == tabQuiz && m.focus == FocusContent {
@@ -324,12 +321,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.introAngleA += 0.08
 			m.introAngleB += 0.03
 		} else {
-			m.donut.UpdateAngles()
+			m.slime.UpdateTick()
 			if m.tickCount%5 == 0 {
-				m.donut.Update()
-				// Sleep check: if user is idle, donut goes to sleep
-				if m.donut.TicksLeft == 0 && m.donut.State != StateSleeping {
-					m.donut.State = StateIdle
+				m.slime.Update()
+				// Sleep check: if user is idle, slime goes to sleep
+				if m.slime.TicksLeft == 0 && m.slime.State != StateSleeping {
+					m.slime.State = StateIdle
 				}
 			}
 		}
@@ -346,17 +343,17 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m *Model) triggerTabReaction() {
 	switch m.activeTab {
 	case tabAbout:
-		m.donut.SetState(StateCurious, "Glazed with curiosity about the human!")
+		m.slime.SetState(StateCurious, "Glop! A slime's guide to Shreyas!")
 	case tabProjects:
-		m.donut.SetState(StateIdle, "These projects are decorated with skills!")
+		m.slime.SetState(StateIdle, "Wiggle! Look at these sweet repos!")
 	case tabExperience:
-		m.donut.SetState(StateCurious, "A rich recipe of experience!")
+		m.slime.SetState(StateCurious, "Squish! Quite a solid recipe of experience!")
 	case tabContact:
-		m.donut.SetState(StateHappy, "Sweet! Let's get in touch!")
+		m.slime.SetState(StateHappy, "Sticky! Let's get in touch!")
 	case tabGuestbook:
-		m.donut.SetState(StateIdle, "Sign the guestbook, make it frosted!")
+		m.slime.SetState(StateIdle, "Wobble! Sign the guestbook!")
 	case tabQuiz:
-		m.donut.SetState(StateCurious, "Test your intelligence! Glazed or confused?")
+		m.slime.SetState(StateCurious, "Test your brain dough! Bouncing with questions!")
 	}
 }
 
@@ -367,7 +364,7 @@ func (m *Model) restartQuiz() {
 	m.quizIsFinished = false
 	m.quizSubmitted = false
 	m.quizFeedback = ""
-	m.donut.SetState(StateIdle, "Let's bake this quiz again!")
+	m.slime.SetState(StateIdle, "Let's bounce this quiz again!")
 }
 
 // View renders the TUI layout
@@ -400,8 +397,8 @@ func (m Model) View() string {
 
 	sidebarBuilder.WriteString("\n")
 
-	// Render donut in sidebar
-	donutStyle := lipgloss.NewStyle().Foreground(Yellow).Background(MochaMantle)
+	// Render slime in sidebar
+	slimeStyle := lipgloss.NewStyle().Foreground(Yellow).Background(MochaMantle)
 	bubbleStyle := lipgloss.NewStyle().
 		Foreground(MochaText).
 		Background(MochaMantle).
@@ -409,7 +406,7 @@ func (m Model) View() string {
 		BorderForeground(Mauve).
 		Width(24)
 	
-	sidebarBuilder.WriteString(m.donut.Render(donutStyle, bubbleStyle))
+	sidebarBuilder.WriteString(m.slime.Render(slimeStyle, bubbleStyle))
 
 	sidebarBox := lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).
