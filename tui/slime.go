@@ -76,10 +76,12 @@ func (s *Slime) Render(baseStyle lipgloss.Style, bubbleStyle lipgloss.Style) str
 	}
 
 	cx := float64(width) / 2.0
-	bottomY := float64(height - 1)
+	
+	// Base center height (floating in the middle-bottom)
+	cyBase := float64(height) / 2.0 + 0.5
 
 	// Custom wiggle frequency and amplitude based on state
-	speed := 0.2
+	speed := 0.25
 	amp := 0.15
 	if s.State == StateHappy {
 		speed = 0.4
@@ -93,38 +95,84 @@ func (s *Slime) Render(baseStyle lipgloss.Style, bubbleStyle lipgloss.Style) str
 	t := float64(s.Tick) * speed
 	squish := math.Sin(t)
 	
-	// rx and ry (ellipse radii)
-	rx := 7.0 * (1.0 + amp*squish)
-	ry := 3.5 * (1.0 - amp*squish)
+	// rx and ry (ellipse base radii)
+	rx := 6.5 * (1.0 + amp*squish)
+	ry := 3.2 * (1.0 - amp*squish)
 
-	// Center cy is adjusted so the slime rests on the bottom
-	cy := bottomY - ry
-
-	// Bouncing offset for Happy state
-	bounceY := 0.0
+	// Bouncing or floating offset
+	floatOffset := 0.0
 	if s.State == StateHappy {
-		bounce := math.Max(0.0, math.Sin(t)) // jump only on positive phase
-		bounceY = bounce * 2.0
-		cy -= bounceY
+		// Jump up and down
+		bounce := math.Max(0.0, math.Sin(t))
+		floatOffset = -bounce * 2.2
+	} else if s.State == StateSleeping {
+		// Slow shallow breathing float
+		floatOffset = math.Sin(float64(s.Tick)*0.08) * 0.4 + 0.8
+	} else {
+		// Idle / Curious: gentle ghostly floating
+		floatOffset = math.Sin(float64(s.Tick)*0.15) * 0.8
 	}
+	cy := cyBase + floatOffset
 
-	// Draw slime body
+	// Wavy bottom skirt parameters
+	waveAmp := 0.8
+	waveFreq := 3.5
+
+	// Draw body
 	for y := 0; y < height; y++ {
 		dy := float64(y) - cy
+		
+		// Don't draw beyond vertical radius bounds
+		if dy < -ry || dy > ry+waveAmp {
+			continue
+		}
+
+		// Tapering width based on Y (taper top to be narrow, bulbous bottom)
+		taperFactor := 1.0
+		if dy < 0 {
+			taperFactor = 1.0 + 0.45*(dy/ry)
+		} else {
+			taperFactor = 1.0 - 0.1*(dy/ry)
+		}
+		rxY := rx * taperFactor
+
 		for x := 0; x < width; x++ {
 			dx := float64(x) - cx
 			
-			// Ellipse formula with aspect ratio correction
-			// character height-to-width ratio is ~2:1, so we scale dx by 0.5
-			val := (dx*0.5)*(dx*0.5)/(rx*rx) + (dy)*(dy)/(ry*ry)
-			if val <= 1.0 {
-				// Soft gradient body
-				if val <= 0.3 {
-					screen[y][x] = '@'
-				} else if val <= 0.7 {
-					screen[y][x] = '#'
+			// Check horizontal radius
+			if math.Abs(dx*0.5) > rxY {
+				continue
+			}
+
+			// Add wiggling tails at the bottom
+			yLimit := ry
+			if dy >= 0 {
+				phase := float64(s.Tick) * 0.2
+				if s.State == StateSleeping {
+					phase = float64(s.Tick) * 0.05
+				}
+				yLimit += math.Sin(waveFreq*(dx/rxY)+phase) * waveAmp
+			}
+
+			// Inside the body check
+			if dy >= -ry && dy <= yLimit {
+				normX := (dx * 0.5) / rxY
+				normY := dy / ry
+				if dy < 0 {
+					normY = dy / (ry)
 				} else {
-					screen[y][x] = '*'
+					normY = dy / yLimit
+				}
+				dist := normX*normX + normY*normY
+
+				if dist <= 1.0 {
+					if dist <= 0.35 {
+						screen[y][x] = '▒'
+					} else if dist <= 0.85 {
+						screen[y][x] = '░'
+					} else {
+						screen[y][x] = '.'
+					}
 				}
 			}
 		}
@@ -132,9 +180,12 @@ func (s *Slime) Render(baseStyle lipgloss.Style, bubbleStyle lipgloss.Style) str
 
 	// Overlay Face relative to current center
 	fcy := int(math.Round(cy))
+	if fcy >= height {
+		fcy = height - 1
+	}
 	fcx := int(math.Round(cx))
 
-	var eyeL, eyeR rune = '•', '•'
+	var eyeL, eyeR rune = '●', '●'
 	var mouth rune = 'v'
 
 	switch s.State {
@@ -145,7 +196,6 @@ func (s *Slime) Render(baseStyle lipgloss.Style, bubbleStyle lipgloss.Style) str
 		eyeL, eyeR = '^', '^'
 		mouth = 'D'
 	case StateCurious:
-		// Look left and right depending on tick
 		if (s.Tick/10)%2 == 0 {
 			eyeL, eyeR = 'O', '.'
 		} else {
@@ -154,16 +204,14 @@ func (s *Slime) Render(baseStyle lipgloss.Style, bubbleStyle lipgloss.Style) str
 		mouth = 'v'
 	case StateIdle:
 	default:
-		// Blinking logic
 		if s.Tick%20 == 0 || s.Tick%20 == 1 {
 			eyeL, eyeR = '-', '-'
 		} else {
-			eyeL, eyeR = '•', '•'
+			eyeL, eyeR = '●', '●'
 		}
 		mouth = 'v'
 	}
 
-	// Make sure face is drawn on the screen within bounds
 	drawFace := func(x, y int, char rune) {
 		if x >= 0 && x < width && y >= 0 && y < height {
 			screen[y][x] = char
@@ -174,23 +222,32 @@ func (s *Slime) Render(baseStyle lipgloss.Style, bubbleStyle lipgloss.Style) str
 	drawFace(fcx+2, fcy, eyeR)
 	drawFace(fcx, fcy+1, mouth)
 
-	// Add cute blushing stars for Happy state
+	// Add cute blushing stars/flowers for Happy state
 	if s.State == StateHappy {
-		drawFace(fcx-4, fcy+1, '*')
-		drawFace(fcx+4, fcy+1, '*')
+		drawFace(fcx-4, fcy+1, '✿')
+		drawFace(fcx+4, fcy+1, '✿')
 	}
 
-	// Build string
-	var sb strings.Builder
-	for i := 0; i < height; i++ {
-		for _, r := range screen[i] {
-			sb.WriteRune(r)
-		}
-		if i < height-1 {
-			sb.WriteByte('\n')
+	// Add floating particles around the slime ghost
+	for i := 0; i < 4; i++ {
+		// Unique offset and horizontal sway for each particle
+		px := cx + math.Sin(float64(s.Tick+i*8)*0.15)*4.0 + float64(i*6-9)
+		py := float64(height) - math.Mod(float64(s.Tick+i*12)*0.25, float64(height))
+		
+		iy := int(py)
+		ix := int(px)
+		if iy >= 0 && iy < height && ix >= 0 && ix < width {
+			if screen[iy][ix] == ' ' {
+				char := '°'
+				if i%3 == 1 {
+					char = '✧'
+				} else if i%3 == 2 {
+					char = '✦'
+				}
+				screen[iy][ix] = rune(char)
+			}
 		}
 	}
-	slimeArtStr := sb.String()
 
 	// Dynamic coloring based on slime's current emotional state
 	var slimeColor lipgloss.Style
@@ -206,7 +263,34 @@ func (s *Slime) Render(baseStyle lipgloss.Style, bubbleStyle lipgloss.Style) str
 		slimeColor = baseStyle.Copy().Foreground(Lavender) // Lavender Blue
 	}
 
-	slimeArt := slimeColor.Render(slimeArtStr)
+	faceColor := lipgloss.NewStyle().Foreground(MochaText).Bold(true).Background(MochaMantle)
+	particleColor := lipgloss.NewStyle().Foreground(Sapphire).Background(MochaMantle)
+	blushColor := lipgloss.NewStyle().Foreground(Pink).Bold(true).Background(MochaMantle)
+
+	// Build string character-by-character styling
+	var sb strings.Builder
+	for i := 0; i < height; i++ {
+		for _, r := range screen[i] {
+			switch r {
+			case ' ', '\t':
+				sb.WriteRune(r)
+			case '▒', '░', '.':
+				sb.WriteString(slimeColor.Render(string(r)))
+			case '●', 'v', 'D', '^', '-', 'o':
+				sb.WriteString(faceColor.Render(string(r)))
+			case '✿':
+				sb.WriteString(blushColor.Render(string(r)))
+			case '°', '✧', '✦':
+				sb.WriteString(particleColor.Render(string(r)))
+			default:
+				sb.WriteString(slimeColor.Render(string(r)))
+			}
+		}
+		if i < height-1 {
+			sb.WriteByte('\n')
+		}
+	}
+	slimeArt := sb.String()
 
 	if s.SpeechBubble != "" {
 		bubbleWidth := 22
