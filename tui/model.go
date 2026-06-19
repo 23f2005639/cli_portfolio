@@ -1,0 +1,423 @@
+package tui
+
+import (
+	"database/sql"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/charmbracelet/bubbles/textinput"
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
+	"ssh-portfolio/db"
+)
+
+// Focus represents which panel currently has keyboard focus
+type Focus int
+
+const (
+	FocusSidebar Focus = iota
+	FocusContent
+)
+
+type TickMsg time.Time
+
+// Model represents the main Bubble Tea state
+type Model struct {
+	// DB
+	dbConn *sql.DB
+
+	// Navigation & Layout
+	activeTab     int
+	focus         Focus
+	selectedProj  int
+	width         int
+	height        int
+
+	// SSH Session Details
+	sshUser      string
+	sshIP        string
+	sshKeyFinger string
+	resolvedName string
+
+	// Animated Pet
+	cat *Cat
+
+	// Guestbook Form
+	isWriting     bool
+	inputs        []textinput.Model
+	activeInput   int
+	recentEntries []db.Entry
+}
+
+const (
+	tabAbout = iota
+	tabProjects
+	tabExperience
+	tabContact
+	tabGuestbook
+)
+
+var tabNames = []string{
+	"1. About Me",
+	"2. Projects",
+	"3. Experience",
+	"4. Contact",
+	"5. Guestbook",
+}
+
+// NewModel creates an initial state
+func NewModel(dbConn *sql.DB, user, ip, keyFinger, githubUser string) Model {
+	// Guestbook inputs
+	inputs := make([]textinput.Model, 2)
+	
+	// Name Input
+	inputs[0] = textinput.New()
+	displayName := user
+	if githubUser != "" {
+		displayName = githubUser
+	}
+	inputs[0].SetValue(displayName)
+	inputs[0].Placeholder = "Name"
+	inputs[0].Focus()
+	inputs[0].CharLimit = 30
+	inputs[0].Width = 30
+
+	// Message Input
+	inputs[1] = textinput.New()
+	inputs[1].Placeholder = "Leave a message..."
+	inputs[1].CharLimit = 200
+	inputs[1].Width = 50
+
+	model := Model{
+		dbConn:       dbConn,
+		activeTab:    tabAbout,
+		focus:        FocusSidebar,
+		selectedProj: 0,
+		sshUser:      user,
+		sshIP:        ip,
+		sshKeyFinger: keyFinger,
+		resolvedName: githubUser,
+		cat:          NewCat(),
+		inputs:       inputs,
+		activeInput:  0,
+	}
+
+	model.loadGuestbook()
+	return model
+}
+
+func (m *Model) loadGuestbook() {
+	if m.dbConn != nil {
+		entries, err := db.GetEntries(m.dbConn, 10)
+		if err == nil {
+			m.recentEntries = entries
+		}
+	}
+}
+
+// Init initializes the bubble tea loop, starting the animation tick
+func (m Model) Init() tea.Cmd {
+	return tea.Batch(
+		tickCmd(),
+		textinput.Blink,
+	)
+}
+
+func tickCmd() tea.Cmd {
+	return tea.Tick(time.Millisecond*500, func(t time.Time) tea.Msg {
+		return TickMsg(t)
+	})
+}
+
+// Update handles message updates
+func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	var cmds []tea.Cmd
+
+	switch msg := msg.(type) {
+	case tea.KeyMsg:
+		// Global quit keys
+		if m.isWriting {
+			// In writing mode, let's handle inputs
+			switch msg.String() {
+			case "esc":
+				m.isWriting = false
+				m.cat.SetState(StateIdle, "Back to viewing!")
+			case "tab", "shift+tab":
+				// Toggle between inputs
+				m.inputs[m.activeInput].Blur()
+				if msg.String() == "tab" {
+					m.activeInput = (m.activeInput + 1) % len(m.inputs)
+				} else {
+					m.activeInput = (m.activeInput - 1 + len(m.inputs)) % len(m.inputs)
+				}
+				m.inputs[m.activeInput].Focus()
+			case "enter":
+				if m.activeInput == 0 {
+					// Move to message field
+					m.inputs[0].Blur()
+					m.activeInput = 1
+					m.inputs[1].Focus()
+				} else {
+					// Submit form!
+					name := m.inputs[0].Value()
+					message := m.inputs[1].Value()
+					if strings.TrimSpace(name) != "" && strings.TrimSpace(message) != "" {
+						if m.dbConn != nil {
+							_ = db.AddEntry(m.dbConn, name, m.sshIP, message)
+							m.loadGuestbook()
+						}
+						m.inputs[1].SetValue("")
+						m.isWriting = false
+						m.cat.SetState(StateHappy, fmt.Sprintf("Thanks for signing, %s! Mew!", name))
+					}
+				}
+			default:
+				// Forward keystrokes to active input
+				var cmd tea.Cmd
+				m.inputs[m.activeInput], cmd = m.inputs[m.activeInput].Update(msg)
+				cmds = append(cmds, cmd)
+			}
+			return m, tea.Batch(cmds...)
+		}
+
+		// Normal navigation mode
+		switch msg.String() {
+		case "q", "ctrl+c":
+			return m, tea.Quit
+
+		// Direct Tab Access (1-5 keys)
+		case "1":
+			m.activeTab = tabAbout
+			m.cat.SetState(StateCurious, "Ooh, learning about Shreyas?")
+		case "2":
+			m.activeTab = tabProjects
+			m.cat.SetState(StateIdle, "Checking out our projects...")
+		case "3":
+			m.activeTab = tabExperience
+			m.cat.SetState(StateCurious, "Lots of hard work here!")
+		case "4":
+			m.activeTab = tabContact
+			m.cat.SetState(StateHappy, "Let's be friends!")
+		case "5":
+			m.activeTab = tabGuestbook
+			m.cat.SetState(StateIdle, "Read what others said!")
+
+		// Tab navigation
+		case "tab":
+			if m.focus == FocusSidebar {
+				m.focus = FocusContent
+			} else {
+				m.focus = FocusSidebar
+			}
+
+		// Navigation keys
+		case "up", "k":
+			if m.focus == FocusSidebar {
+				m.activeTab = (m.activeTab - 1 + len(tabNames)) % len(tabNames)
+				m.triggerTabReaction()
+			} else if m.activeTab == tabProjects {
+				m.selectedProj = (m.selectedProj - 1 + len(ProjectsList)) % len(ProjectsList)
+			}
+		case "down", "j":
+			if m.focus == FocusSidebar {
+				m.activeTab = (m.activeTab + 1) % len(tabNames)
+				m.triggerTabReaction()
+			} else if m.activeTab == tabProjects {
+				m.selectedProj = (m.selectedProj + 1) % len(ProjectsList)
+			}
+
+		case "enter":
+			if m.activeTab == tabProjects && m.focus == FocusContent {
+				// React on project visit trigger
+				proj := ProjectsList[m.selectedProj]
+				m.cat.SetState(StateHappy, fmt.Sprintf("Opening %s!", proj.Title))
+			} else if m.activeTab == tabGuestbook {
+				m.isWriting = true
+				m.activeInput = 0
+				m.inputs[0].Focus()
+				m.cat.SetState(StateCurious, "What would you like to write?")
+			}
+		case "w", "W":
+			if m.activeTab == tabGuestbook {
+				m.isWriting = true
+				m.activeInput = 0
+				m.inputs[0].Focus()
+				m.cat.SetState(StateCurious, "What would you like to write?")
+			}
+		}
+
+	case TickMsg:
+		m.cat.Update()
+		// Sleep check: if user is idle, cat goes to sleep
+		if m.cat.TicksLeft == 0 && m.cat.State != StateSleeping {
+			// 10% chance to fall asleep each tick if idle
+			// Wait, let's keep it simple: if ticks left is 0, let it rest
+			m.cat.State = StateIdle
+		}
+		return m, tickCmd()
+
+	case tea.WindowSizeMsg:
+		m.width = msg.Width
+		m.height = msg.Height
+	}
+
+	return m, tea.Batch(cmds...)
+}
+
+func (m *Model) triggerTabReaction() {
+	switch m.activeTab {
+	case tabAbout:
+		m.cat.SetState(StateCurious, "Curious about the human?")
+	case tabProjects:
+		m.cat.SetState(StateHappy, "Look at all these cool repos!")
+	case tabExperience:
+		m.cat.SetState(StateIdle, "Impressive timeline, right?")
+	case tabContact:
+		m.cat.SetState(StateHappy, "Drop an email! Meow!")
+	case tabGuestbook:
+		m.cat.SetState(StateCurious, "Leave a mark on the wall!")
+	}
+}
+
+// View renders the TUI layout
+func (m Model) View() string {
+	if m.width < 60 || m.height < 15 {
+		return "Terminal too small. Please enlarge your terminal window."
+	}
+
+	// Sidebar block
+	sidebarBuilder := strings.Builder{}
+	sidebarBuilder.WriteString(lipgloss.NewStyle().Foreground(Pink).Bold(true).Render("🐾 PORTFOLIO") + "\n\n")
+
+	for i, name := range tabNames {
+		style := lipgloss.NewStyle().PaddingLeft(1)
+		if i == m.activeTab {
+			if m.focus == FocusSidebar {
+				style = style.Foreground(lipgloss.Color("#000000")).Background(Green).Bold(true)
+			} else {
+				style = style.Foreground(Green).Bold(true).Border(lipgloss.NormalBorder(), false, false, false, true).BorderForeground(Green).PaddingLeft(0)
+			}
+		} else {
+			style = style.Foreground(lipgloss.Color("#FFFFFF"))
+		}
+		sidebarBuilder.WriteString(style.Render(name) + "\n")
+	}
+
+	sidebarBuilder.WriteString("\n")
+
+	// Render cat in sidebar
+	catStyle := lipgloss.NewStyle().Foreground(Yellow)
+	bubbleStyle := lipgloss.NewStyle().
+		Foreground(lipgloss.Color("#FFFFFF")).
+		Border(lipgloss.RoundedBorder()).
+		BorderForeground(Purple).
+		Width(24)
+	
+	sidebarBuilder.WriteString(m.cat.Render(catStyle, bubbleStyle))
+
+	sidebarBox := lipgloss.NewStyle().
+		Border(lipgloss.RoundedBorder()).
+		BorderForeground(Purple).
+		Padding(1, 2).
+		Width(30).
+		Height(m.height - 4)
+
+	// Content block
+	var contentStr string
+	contentWidth := m.width - 36 // sidebar is ~32 wide, plus margin
+
+	switch m.activeTab {
+	case tabAbout:
+		contentStr = RenderAboutMe(contentWidth)
+	case tabProjects:
+		contentStr = RenderProjects(m.selectedProj, contentWidth)
+	case tabExperience:
+		contentStr = RenderExperience(contentWidth)
+	case tabContact:
+		contentStr = RenderContact(contentWidth)
+	case tabGuestbook:
+		formView := ""
+		if m.isWriting {
+			formBuilder := strings.Builder{}
+			formBuilder.WriteString(TitleStyle.Render("✍️ SIGN THE GUESTBOOK") + "\n\n")
+			
+			// Render inputs
+			nameLabel := "Your Name:    "
+			if m.activeInput == 0 {
+				nameLabel = lipgloss.NewStyle().Foreground(Green).Bold(true).Render("Your Name:  > ")
+			}
+			formBuilder.WriteString(nameLabel + m.inputs[0].View() + "\n\n")
+
+			msgLabel := "Your Message: "
+			if m.activeInput == 1 {
+				msgLabel = lipgloss.NewStyle().Foreground(Green).Bold(true).Render("Message:    > ")
+			}
+			formBuilder.WriteString(msgLabel + m.inputs[1].View() + "\n\n")
+			
+			formBuilder.WriteString(lipgloss.NewStyle().Foreground(Gray).Render("[Tab] Switch Field  •  [Enter] Next/Submit  •  [Esc] Cancel") + "\n")
+			formView = formBuilder.String()
+		}
+		contentStr = RenderGuestbook(m.recentEntries, formView, m.isWriting, contentWidth)
+	}
+
+	contentBox := lipgloss.NewStyle().
+		Border(lipgloss.RoundedBorder()).
+		BorderForeground(m.contentBorderColor()).
+		Padding(1, 3).
+		Width(contentWidth).
+		Height(m.height - 4)
+
+	// Combine horizontal panels
+	layout := lipgloss.JoinHorizontal(
+		lipgloss.Top,
+		sidebarBox.Render(sidebarBuilder.String()),
+		contentBox.Render(contentStr),
+	)
+
+	// Add footer helper
+	footerStyle := lipgloss.NewStyle().Foreground(Gray).Italic(true)
+	footerText := "Navigate Sidebar: [Arrows Up/Down / J/K]  •  Switch Focus: [Tab]  •  Direct Tabs: [1-5]  •  Quit: [Q]"
+	if m.isWriting {
+		footerText = "Writing in guestbook... [Esc] to exit editing mode"
+	}
+	footer := footerStyle.Render(footerText)
+
+	// Connect SSH Session info at the header
+	sshInfo := lipgloss.NewStyle().Foreground(Blue).Render(
+		fmt.Sprintf("CONNECTED: %s@%s | KEY: %s", m.sshUser, m.sshIP, truncateFingerprint(m.sshKeyFinger)),
+	)
+	
+	header := lipgloss.JoinHorizontal(
+		lipgloss.Left,
+		lipgloss.NewStyle().Bold(true).Foreground(Green).Render("🐱 SSH TERMINAL PORTFOLIO"),
+		strings.Repeat(" ", max(2, m.width-len("🐱 SSH TERMINAL PORTFOLIO")-len(fmt.Sprintf("CONNECTED: %s@%s | KEY: %s", m.sshUser, m.sshIP, truncateFingerprint(m.sshKeyFinger)))-4)),
+		sshInfo,
+	)
+
+	return header + "\n" + layout + "\n" + footer
+}
+
+func (m Model) contentBorderColor() lipgloss.Color {
+	if m.focus == FocusContent {
+		return Green
+	}
+	return Purple
+}
+
+func max(a, b int) int {
+	if a > b {
+		return a
+	}
+	return b
+}
+
+func truncateFingerprint(fp string) string {
+	if len(fp) <= 18 {
+		return fp
+	}
+	if strings.HasPrefix(fp, "SHA256:") {
+		return fp[:15] + "..."
+	}
+	return fp[:18] + "..."
+}

@@ -1,0 +1,11 @@
+# Binaries
+/ssh-portfolio
+/main
+
+# DB and SSH host keys
+/data/
+
+# User configurations
+.DS_Store
+.idea/
+.vscode/
