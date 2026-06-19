@@ -82,10 +82,10 @@ func (s *Slime) Render(baseStyle lipgloss.Style, bubbleStyle lipgloss.Style) str
 
 	// Custom wiggle frequency and amplitude based on state
 	speed := 0.25
-	amp := 0.15
+	amp := 0.10
 	if s.State == StateHappy {
 		speed = 0.4
-		amp = 0.25
+		amp = 0.20
 	} else if s.State == StateSleeping {
 		speed = 0.08
 		amp = 0.05
@@ -96,26 +96,26 @@ func (s *Slime) Render(baseStyle lipgloss.Style, bubbleStyle lipgloss.Style) str
 	squish := math.Sin(t)
 	
 	// rx and ry (ellipse base radii)
-	rx := 6.5 * (1.0 + amp*squish)
-	ry := 3.2 * (1.0 - amp*squish)
+	rx := 7.5 * (1.0 + amp*squish)
+	ry := 3.6 * (1.0 - amp*squish)
 
 	// Bouncing or floating offset
 	floatOffset := 0.0
 	if s.State == StateHappy {
-		// Jump up and down
+		// Jump up and down (reduced vertical height to avoid clipping)
 		bounce := math.Max(0.0, math.Sin(t))
-		floatOffset = -bounce * 2.2
+		floatOffset = -bounce * 1.0
 	} else if s.State == StateSleeping {
 		// Slow shallow breathing float
-		floatOffset = math.Sin(float64(s.Tick)*0.08) * 0.4 + 0.8
+		floatOffset = math.Sin(float64(s.Tick)*0.08) * 0.2 + 0.3
 	} else {
 		// Idle / Curious: gentle ghostly floating
-		floatOffset = math.Sin(float64(s.Tick)*0.15) * 0.8
+		floatOffset = math.Sin(float64(s.Tick)*0.15) * 0.4
 	}
 	cy := cyBase + floatOffset
 
 	// Wavy bottom skirt parameters
-	waveAmp := 0.8
+	waveAmp := 0.6
 	waveFreq := 3.5
 
 	// Draw body
@@ -130,9 +130,9 @@ func (s *Slime) Render(baseStyle lipgloss.Style, bubbleStyle lipgloss.Style) str
 		// Tapering width based on Y (taper top to be narrow, bulbous bottom)
 		taperFactor := 1.0
 		if dy < 0 {
-			taperFactor = 1.0 + 0.45*(dy/ry)
+			taperFactor = 1.0 + 0.40*(dy/ry)
 		} else {
-			taperFactor = 1.0 - 0.1*(dy/ry)
+			taperFactor = 1.0 - 0.10*(dy/ry)
 		}
 		rxY := rx * taperFactor
 
@@ -212,20 +212,33 @@ func (s *Slime) Render(baseStyle lipgloss.Style, bubbleStyle lipgloss.Style) str
 		mouth = 'v'
 	}
 
-	drawFace := func(x, y int, char rune) {
-		if x >= 0 && x < width && y >= 0 && y < height {
-			screen[y][x] = char
+	// Robust face drawer: ensures face features are drawn strictly inside non-empty body pixels
+	drawFace := func(x, y int, char rune, direction int) {
+		if x >= 0 && x < width {
+			if direction == -1 { // search up
+				for y >= 0 && screen[y][x] == ' ' {
+					y--
+				}
+			} else if direction == 1 { // search down
+				for y < height && screen[y][x] == ' ' {
+					y++
+				}
+			}
+			if y >= 0 && y < height && screen[y][x] != ' ' {
+				screen[y][x] = char
+			}
 		}
 	}
 
-	drawFace(fcx-2, fcy, eyeL)
-	drawFace(fcx+2, fcy, eyeR)
-	drawFace(fcx, fcy+1, mouth)
+	// Draw eyes and mouth, keeping them bound to the body
+	drawFace(fcx-2, fcy, eyeL, 0)
+	drawFace(fcx+2, fcy, eyeR, 0)
+	drawFace(fcx, fcy+1, mouth, -1) // shift mouth up if it goes outside
 
 	// Add cute blushing stars/flowers for Happy state
 	if s.State == StateHappy {
-		drawFace(fcx-4, fcy+1, '✿')
-		drawFace(fcx+4, fcy+1, '✿')
+		drawFace(fcx-4, fcy+1, '✿', -1)
+		drawFace(fcx+4, fcy+1, '✿', -1)
 	}
 
 	// Add floating particles around the slime ghost
