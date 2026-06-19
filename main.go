@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"crypto/md5"
-	"database/sql"
 	"errors"
 	"fmt"
 	"log"
