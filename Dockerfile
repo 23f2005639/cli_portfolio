@@ -5,6 +5,7 @@ WORKDIR /app
 
 # Copy dependencies list and download
 COPY go.mod go.sum ./
+ENV GOTOOLCHAIN=auto
 RUN go mod download
 
 # Copy source code
