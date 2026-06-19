@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  portfolio:
+    build: .
+    container_name: ssh_portfolio
+    restart: unless-stopped
+    ports:
+      # Map standard port 22 or alternate port 2222.
+      # When deploying to Azure or DigitalOcean, you can map "22:2222" if this is the only SSH server
+      # running on the VPS's public IP address, or use "2222:2222" if you want to keep host port 22
+      # for management access.
+      - "2222:2222"
+    volumes:
+      # Mount host directory `./data` to `/app/data` to persist SQLite database
+      # and the SSH host key (so visitors do not see "Remote Host Identification Has Changed")
+      - ./data:/app/data
+    environment:
+      - TZ=UTC
