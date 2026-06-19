@@ -86,7 +86,7 @@ func RenderAboutMe(width int) string {
 
 	doc.WriteString("Languages:  ")
 	for _, lang := range languages {
-		doc.WriteString(SkillBadgeStyle.Copy().Background(Purple).Render(lang) + " ")
+		doc.WriteString(SkillBadgeStyle.Copy().Background(Mauve).Render(lang) + " ")
 	}
 	doc.WriteString("\n\n")
 
@@ -158,7 +158,7 @@ func RenderProjects(selectedIndex int, width int) string {
 			TitleStyle.Copy().Foreground(Blue).Render(proj.Title),
 			proj.Desc,
 			techStr,
-			lipgloss.NewStyle().Foreground(Gray).Render("🔗 "+proj.Link),
+			lipgloss.NewStyle().Foreground(MochaSubtext).Render("🔗 "+proj.Link),
 		)
 
 		if i == selectedIndex {
@@ -267,7 +267,7 @@ func RenderContact(width int) string {
 	}
 
 	doc.WriteString(CardStyle.BorderForeground(Blue).Render(tableBuilder.String()) + "\n")
-	doc.WriteString(lipgloss.NewStyle().Italic(true).Foreground(Gray).Render("Feel free to drop a message in the Guestbook section (Page 5)!") + "\n")
+	doc.WriteString(lipgloss.NewStyle().Italic(true).Foreground(MochaSubtext).Render("Feel free to drop a message in the Guestbook section (Page 5)!") + "\n")
 
 	return doc.String()
 }
@@ -286,19 +286,19 @@ func RenderGuestbook(entries []db.Entry, formView string, isWriting bool, width 
 		doc.WriteString(TitleStyle.Render("Recent Entries:") + "\n\n")
 		
 		if len(entries) == 0 {
-			doc.WriteString(lipgloss.NewStyle().Italic(true).Foreground(Gray).Render("No entries yet. Be the first one to sign the guestbook!") + "\n")
+			doc.WriteString(lipgloss.NewStyle().Italic(true).Foreground(MochaSubtext).Render("No entries yet. Be the first one to sign the guestbook!") + "\n")
 		} else {
 			for _, entry := range entries {
 				meta := fmt.Sprintf(
 					"%s (%s) • %s",
 					lipgloss.NewStyle().Foreground(Green).Bold(true).Render(entry.Username),
-					lipgloss.NewStyle().Foreground(Gray).Render(entry.IPAddress),
+					lipgloss.NewStyle().Foreground(MochaOverlay).Render(entry.IPAddress),
 					entry.CreatedAt.Format("2006-01-02 15:04"),
 				)
 				
 				msgBox := lipgloss.NewStyle().
 					Border(lipgloss.NormalBorder(), false, false, false, true).
-					BorderForeground(Purple).
+					BorderForeground(Mauve).
 					PaddingLeft(2).
 					Render(entry.Message)
 
