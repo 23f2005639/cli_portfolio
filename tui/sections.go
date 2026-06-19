@@ -567,9 +567,9 @@ func RenderIntro(width, height int, A, B float64) string {
 	R2 := 2.0
 	K2 := 5.0
 	
-	K1 := float64(width) * K2 * 1.8 / (8.0 * (R1 + R2))
+	K1 := float64(width) * K2 * 1.2 / (8.0 * (R1 + R2))
 	if float64(height)*2.0 < float64(width) {
-		K1 = float64(height) * K2 * 0.9 / (R1 + R2)
+		K1 = float64(height) * K2 * 0.6 / (R1 + R2)
 	}
 
 	screen := make([][]byte, height)

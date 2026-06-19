@@ -164,6 +164,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			if msg.String() == "enter" {
 				m.showIntro = false
+				return m, tea.ClearScreen
 			}
 			return m, nil
 		}
