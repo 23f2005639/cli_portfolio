@@ -6,10 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"ssh-portfolio/db"
 )
 
 // Focus represents which panel currently has keyboard focus
@@ -43,12 +41,6 @@ type Model struct {
 	// Animated Pet
 	slime *Slime
 
-	// Guestbook Form
-	isWriting     bool
-	inputs        []textinput.Model
-	activeInput   int
-	recentEntries []db.Entry
-
 	// Quiz State
 	quizActiveQ     int
 	quizSelectedOpt int
@@ -70,7 +62,6 @@ const (
 	tabProjects
 	tabExperience
 	tabContact
-	tabGuestbook
 	tabQuiz
 )
 
@@ -79,34 +70,12 @@ var tabNames = []string{
 	"2. Projects",
 	"3. Experience",
 	"4. Contact",
-	"5. Guestbook",
-	"6. AI/ML Quiz",
+	"5. AI/ML Quiz",
 }
 
 // NewModel creates an initial state
 func NewModel(dbConn *sql.DB, user, ip, keyFinger, githubUser string) Model {
-	// Guestbook inputs
-	inputs := make([]textinput.Model, 2)
-	
-	// Name Input
-	inputs[0] = textinput.New()
-	displayName := user
-	if githubUser != "" {
-		displayName = githubUser
-	}
-	inputs[0].SetValue(displayName)
-	inputs[0].Placeholder = "Name"
-	inputs[0].Focus()
-	inputs[0].CharLimit = 30
-	inputs[0].Width = 30
-
-	// Message Input
-	inputs[1] = textinput.New()
-	inputs[1].Placeholder = "Leave a message..."
-	inputs[1].CharLimit = 200
-	inputs[1].Width = 50
-
-	model := Model{
+	return Model{
 		dbConn:       dbConn,
 		activeTab:    tabAbout,
 		focus:        FocusSidebar,
@@ -116,25 +85,11 @@ func NewModel(dbConn *sql.DB, user, ip, keyFinger, githubUser string) Model {
 		sshKeyFinger: keyFinger,
 		resolvedName: githubUser,
 		slime:        NewSlime(),
-		inputs:       inputs,
-		activeInput:  0,
 		showIntro:    true,
 		introAngleA:  0.0,
 		introAngleB:  0.0,
 		introTicks:   0,
 		tickCount:    0,
-	}
-
-	model.loadGuestbook()
-	return model
-}
-
-func (m *Model) loadGuestbook() {
-	if m.dbConn != nil {
-		entries, err := db.GetEntries(m.dbConn, 10)
-		if err == nil {
-			m.recentEntries = entries
-		}
 	}
 }
 
@@ -142,7 +97,6 @@ func (m *Model) loadGuestbook() {
 func (m Model) Init() tea.Cmd {
 	return tea.Batch(
 		tickCmd(),
-		textinput.Blink,
 	)
 }
 
@@ -168,57 +122,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		}
-		// Global quit keys
-		if m.isWriting {
-			// In writing mode, let's handle inputs
-			switch msg.String() {
-			case "esc":
-				m.isWriting = false
-				m.slime.SetState(StateIdle, "Back to viewing! Slurp!")
-			case "tab", "shift+tab":
-				// Toggle between inputs
-				m.inputs[m.activeInput].Blur()
-				if msg.String() == "tab" {
-					m.activeInput = (m.activeInput + 1) % len(m.inputs)
-				} else {
-					m.activeInput = (m.activeInput - 1 + len(m.inputs)) % len(m.inputs)
-				}
-				m.inputs[m.activeInput].Focus()
-			case "enter":
-				if m.activeInput == 0 {
-					// Move to message field
-					m.inputs[0].Blur()
-					m.activeInput = 1
-					m.inputs[1].Focus()
-				} else {
-					// Submit form!
-					name := m.inputs[0].Value()
-					message := m.inputs[1].Value()
-					if strings.TrimSpace(name) != "" && strings.TrimSpace(message) != "" {
-						if m.dbConn != nil {
-							_ = db.AddEntry(m.dbConn, name, m.sshIP, message)
-							m.loadGuestbook()
-						}
-						m.inputs[1].SetValue("")
-						m.isWriting = false
-						m.slime.SetState(StateHappy, fmt.Sprintf("Squishy thanks for signing, %s! Bouncy!", name))
-					}
-				}
-			default:
-				// Forward keystrokes to active input
-				var cmd tea.Cmd
-				m.inputs[m.activeInput], cmd = m.inputs[m.activeInput].Update(msg)
-				cmds = append(cmds, cmd)
-			}
-			return m, tea.Batch(cmds...)
-		}
 
 		// Normal navigation mode
 		switch msg.String() {
 		case "q", "ctrl+c":
 			return m, tea.Quit
 
-		// Direct Tab Access (1-6 keys)
+		// Direct Tab Access (1-5 keys)
 		case "1":
 			m.activeTab = tabAbout
 			m.slime.SetState(StateCurious, "Glop! A slime's guide to Shreyas!")
@@ -232,9 +142,6 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.activeTab = tabContact
 			m.slime.SetState(StateHappy, "Sticky! Let's get in touch!")
 		case "5":
-			m.activeTab = tabGuestbook
-			m.slime.SetState(StateIdle, "Wobble! Sign the guestbook!")
-		case "6":
 			m.activeTab = tabQuiz
 			m.slime.SetState(StateCurious, "Test your brain dough! Bouncing with questions!")
 
@@ -271,11 +178,6 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				// React on project visit trigger
 				proj := ProjectsList[m.selectedProj]
 				m.slime.SetState(StateHappy, fmt.Sprintf("Bouncing over to %s!", proj.Title))
-			} else if m.activeTab == tabGuestbook {
-				m.isWriting = true
-				m.activeInput = 0
-				m.inputs[0].Focus()
-				m.slime.SetState(StateCurious, "Wiggle! Writing a message...")
 			} else if m.activeTab == tabQuiz && m.focus == FocusContent {
 				if m.quizIsFinished {
 					m.restartQuiz()
@@ -307,13 +209,6 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					}
 					m.quizSubmitted = true
 				}
-			}
-		case "w", "W":
-			if m.activeTab == tabGuestbook {
-				m.isWriting = true
-				m.activeInput = 0
-				m.inputs[0].Focus()
-				m.slime.SetState(StateCurious, "Wiggle! Writing a message...")
 			}
 		case "r", "R":
 			if m.activeTab == tabQuiz && m.focus == FocusContent {
@@ -356,8 +251,6 @@ func (m *Model) triggerTabReaction() {
 		m.slime.SetState(StateCurious, "Squish! Quite a solid recipe of experience!")
 	case tabContact:
 		m.slime.SetState(StateHappy, "Sticky! Let's get in touch!")
-	case tabGuestbook:
-		m.slime.SetState(StateIdle, "Wobble! Sign the guestbook!")
 	case tabQuiz:
 		m.slime.SetState(StateCurious, "Test your brain dough! Bouncing with questions!")
 	}
@@ -439,29 +332,6 @@ func (m Model) View() string {
 		contentStr = RenderExperience(contentWidth)
 	case tabContact:
 		contentStr = RenderContact(contentWidth)
-	case tabGuestbook:
-		formView := ""
-		if m.isWriting {
-			formBuilder := strings.Builder{}
-			formBuilder.WriteString(TitleStyle.Render("✍️ SIGN THE GUESTBOOK") + "\n\n")
-			
-			// Render inputs
-			nameLabel := "Your Name:    "
-			if m.activeInput == 0 {
-				nameLabel = lipgloss.NewStyle().Foreground(Green).Background(MochaBase).Bold(true).Render("Your Name:  > ")
-			}
-			formBuilder.WriteString(nameLabel + m.inputs[0].View() + "\n\n")
-
-			msgLabel := "Your Message: "
-			if m.activeInput == 1 {
-				msgLabel = lipgloss.NewStyle().Foreground(Green).Background(MochaBase).Bold(true).Render("Message:    > ")
-			}
-			formBuilder.WriteString(msgLabel + m.inputs[1].View() + "\n\n")
-			
-			formBuilder.WriteString(lipgloss.NewStyle().Foreground(MochaOverlay).Background(MochaBase).Render("[Tab] Switch Field  •  [Enter] Next/Submit  •  [Esc] Cancel") + "\n")
-			formView = formBuilder.String()
-		}
-		contentStr = RenderGuestbook(m.recentEntries, formView, m.isWriting, contentWidth)
 	case tabQuiz:
 		contentStr = RenderQuiz(m.quizActiveQ, m.quizSelectedOpt, m.quizScore, m.quizIsFinished, m.quizSubmitted, m.quizFeedback, contentWidth)
 	}
@@ -490,10 +360,8 @@ func (m Model) View() string {
 		Padding(0, 2).
 		Width(m.width)
 
-	footerText := "Navigate Sidebar: [Arrows Up/Down / J/K]  •  Switch Focus: [Tab]  •  Direct Tabs: [1-6]  •  Quit: [Q]"
-	if m.isWriting {
-		footerText = "Writing in guestbook... [Esc] to exit editing mode"
-	} else if m.activeTab == tabQuiz && m.focus == FocusContent {
+	footerText := "Navigate Sidebar: [Arrows Up/Down / J/K]  •  Switch Focus: [Tab]  •  Direct Tabs: [1-5]  •  Quit: [Q]"
+	if m.activeTab == tabQuiz && m.focus == FocusContent {
 		footerText = "Navigate Quiz: [Arrows Up/Down]  •  Select/Next: [Enter]  •  Restart Quiz: [R]  •  Sidebar: [Tab]"
 	}
 	footer := footerStyle.Render(footerText)

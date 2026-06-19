@@ -657,7 +657,7 @@ func RenderIntro(width, height int, A, B float64) string {
 				var contentText string
 				switch contentIndex {
 				case 0:
-					text := "✨ SHREYAS'S CLI PORTFOLIO ✨"
+					text := "SHREYAS'S"
 					padding := (boxW - 2 - len(text)) / 2
 					contentText = strings.Repeat(" ", padding) + IntroTitleStyle.Render(text) + strings.Repeat(" ", boxW-2-padding-len(text))
 				case 1:
