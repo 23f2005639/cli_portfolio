@@ -261,31 +261,40 @@ type Job struct {
 
 var WorkExperience = []Job{
 	{
-		Year:    "2024 - PRES",
-		Role:    "Senior Software Engineer",
-		Company: "Antigravity Solutions",
+		Year:    "2025 - PRES",
+		Role:    "AI/ML Lead",
+		Company: "Google Developer Club",
 		Desc: []string{
-			"Architected cloud-native microservices serving over 1M monthly active users.",
-			"Led containerization efforts using Docker & Kubernetes on Microsoft Azure.",
-			"Improved server response time by 35% through Redis caching and DB indexing.",
+			"Directing agentic AI and RAG pipeline initiatives.",
+			"Delivering production-ready systems, focusing on multi-agent collaboration.",
+			"Hosting workshops on LLM fundamentals and AI application development.",
 		},
 	},
 	{
-		Year:    "2022 - 2024",
-		Role:    "Software Engineer II",
-		Company: "Cloudscale Systems",
+		Year:    "2023 - PRES",
+		Role:    "B.Sc. Data Science & Applications",
+		Company: "IIT Madras",
 		Desc: []string{
-			"Designed and built REST APIs and asynchronous worker pipelines using Python & FastAPI.",
-			"Configured CI/CD automation templates lowering pipeline failure rates by 20%.",
+			"Focusing on data structures, machine learning, and AI pipelines.",
+			"Current GPA: 8.23",
 		},
 	},
 	{
-		Year:    "2020 - 2022",
-		Role:    "Associate Engineer",
-		Company: "ByteCorp Labs",
+		Year:    "2023 - PRES",
+		Role:    "Integrated MCA",
+		Company: "Devi Ahilya Vishwavidyalaya, Indore",
 		Desc: []string{
-			"Developed internal CLI tools to streamline developer environments, saving team members 3 hrs/week.",
-			"Maintained legacy SQL databases and handled migration processes.",
+			"Advanced computer science coursework and software development.",
+			"Current GPA: 8.5",
+		},
+	},
+	{
+		Year:    "2020 - 2023",
+		Role:    "Higher Secondary & Secondary",
+		Company: "Advanced Academy, Indore",
+		Desc: []string{
+			"Class XII Higher Secondary Education (GPA: 91%)",
+			"Class X Secondary Education (GPA: 93%)",
 		},
 	},
 }
@@ -336,6 +345,8 @@ func RenderContact(width int) string {
 		{"💼 LinkedIn", "linkedin.com/in/shreyas-namdeo-2119b0290"},
 		{"📧 Email", "namdeoshreyaslink@gmail.com"},
 		{"📧 Alt Email", "namdeoshreyas@gmail.com"},
+		{"📞 Phone Number", "+91-9826411080"},
+		{"📍 Location", "Indore, MP"},
 	}
 
 	tableBuilder := strings.Builder{}
