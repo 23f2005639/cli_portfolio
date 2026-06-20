@@ -185,7 +185,7 @@ func (s *Slime) Render(baseStyle lipgloss.Style, bubbleStyle lipgloss.Style) str
 	}
 	fcx := int(math.Round(cx))
 
-	var eyeL, eyeR rune = '●', '●'
+	var eyeL, eyeR rune = 'o', 'o'
 	var mouth rune = 'v'
 
 	switch s.State {
@@ -207,7 +207,7 @@ func (s *Slime) Render(baseStyle lipgloss.Style, bubbleStyle lipgloss.Style) str
 		if s.Tick%20 == 0 || s.Tick%20 == 1 {
 			eyeL, eyeR = '-', '-'
 		} else {
-			eyeL, eyeR = '●', '●'
+			eyeL, eyeR = 'o', 'o'
 		}
 		mouth = 'v'
 	}
@@ -237,8 +237,8 @@ func (s *Slime) Render(baseStyle lipgloss.Style, bubbleStyle lipgloss.Style) str
 
 	// Add cute blushing stars/flowers for Happy state
 	if s.State == StateHappy {
-		drawFace(fcx-4, fcy+1, '✿', -1)
-		drawFace(fcx+4, fcy+1, '✿', -1)
+		drawFace(fcx-4, fcy+1, '*', -1)
+		drawFace(fcx+4, fcy+1, '*', -1)
 	}
 
 	// Add floating particles around the slime ghost
@@ -251,11 +251,11 @@ func (s *Slime) Render(baseStyle lipgloss.Style, bubbleStyle lipgloss.Style) str
 		ix := int(px)
 		if iy >= 0 && iy < height && ix >= 0 && ix < width {
 			if screen[iy][ix] == ' ' {
-				char := '°'
+				char := '.'
 				if i%3 == 1 {
-					char = '✧'
+					char = '+'
 				} else if i%3 == 2 {
-					char = '✦'
+					char = '*'
 				}
 				screen[iy][ix] = rune(char)
 			}

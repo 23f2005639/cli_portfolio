@@ -363,6 +363,9 @@ func (m Model) View() string {
 		Width(m.width - 2). // slight margin from terminal edge
 		Render(innerLayout)
 
+	// Post-process to prevent background color bleed/reset
+	renderedAppBox := strings.ReplaceAll(appBox, "\x1b[0m", "\x1b[0m\x1b[48;2;30;30;46m")
+	renderedAppBox = strings.ReplaceAll(renderedAppBox, "\x1b[m", "\x1b[m\x1b[48;2;30;30;46m") + "\x1b[0m"
 
 	// Add footer helper
 	footerStyle := lipgloss.NewStyle().
@@ -400,7 +403,7 @@ func (m Model) View() string {
 	))
 
 	// wrap layout inside appBox
-	return header + "\n" + lipgloss.NewStyle().PaddingLeft(1).Render(appBox) + "\n" + footer
+	return header + "\n" + lipgloss.NewStyle().PaddingLeft(1).Render(renderedAppBox) + "\n" + footer
 }
 
 func (m Model) contentBorderColor() lipgloss.Color {
