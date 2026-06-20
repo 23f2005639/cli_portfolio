@@ -309,7 +309,7 @@ func (s *Slime) Render(baseStyle lipgloss.Style, bubbleStyle lipgloss.Style) str
 	if s.SpeechBubble != "" {
 		bubbleWidth := 22
 		bubble := bubbleStyle.Render(
-			fmt.Sprintf(" 💬 %s", wrapSlimeText(s.SpeechBubble, bubbleWidth)),
+			fmt.Sprintf(" %s", wrapSlimeText(s.SpeechBubble, bubbleWidth)),
 		)
 		return bubble + "\n\n" + slimeArt
 	}

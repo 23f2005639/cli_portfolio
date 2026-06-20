@@ -128,16 +128,29 @@ func renderProgressBar(percent int, barWidth int) string {
 func RenderAboutMe(width int) string {
 	doc := strings.Builder{}
 
-	headerLine := lipgloss.JoinHorizontal(lipgloss.Center, 
-		HeaderStyle.Render("About Me"),
-		newStyle().Foreground(MochaSubtext).Render("Status: Exploring Agentic AI"),
-	)
+	// Header line with border junction (right-side connection '├')
+	bHeader := lipgloss.RoundedBorder()
+	bHeader.Right = "├"
+	previewHeaderStyle := newStyle().
+		BorderStyle(bHeader).
+		BorderForeground(MochaOverlay).
+		Padding(0, 1)
+
+	renderedTitle := previewHeaderStyle.Render("About Me")
+	lineWidth := width - lipgloss.Width(renderedTitle)
+	if lineWidth < 0 {
+		lineWidth = 0
+	}
+	lineStyle := newStyle().Foreground(MochaOverlay)
+	lineStr := lineStyle.Render(strings.Repeat("─", lineWidth))
+	headerLine := lipgloss.JoinHorizontal(lipgloss.Center, renderedTitle, lineStr)
 	doc.WriteString(headerLine + "\n\n")
+
 	bioText := "Greetings, I'm Shreyas Namdeo, an AI enthusiast who spends an unhealthy amount of time trying to teach machines to think, while secretly wondering why they're still not doing my assignments. Currently, I'm delving into the world of Agentic AI—because why settle for ordinary when you can have an AI with a personality crisis? If you'd like to connect, whether to chat about AI or to share your own experiences of overestimating technology, feel free to reach out."
-	bioRendered := newStyle().Foreground(MochaText).Width(width - 6).Render(bioText)
+	bioRendered := newStyle().Foreground(MochaText).Width(width).Render(bioText)
 	doc.WriteString(bioRendered + "\n\n")
 
-	doc.WriteString(TitleStyle.Render("🚀 CURRENTLY LEARNING") + "\n")
+	doc.WriteString(TitleStyle.Render("CURRENTLY LEARNING") + "\n")
 	learningItems := [][]string{
 		{"Agentic AI", "Building autonomous agents with LangChain & LlamaIndex"},
 		{"Python for ML", "Data pipelines, fine-tuning, RAG systems"},
@@ -150,7 +163,7 @@ func RenderAboutMe(width int) string {
 	}
 	doc.WriteString("\n")
 
-	doc.WriteString(TitleStyle.Render("📊 CAPABILITY MATRIX") + "\n")
+	doc.WriteString(TitleStyle.Render("CAPABILITY MATRIX") + "\n")
 	skills := []struct {
 		Name     string
 		Category string
@@ -178,6 +191,25 @@ func RenderAboutMe(width int) string {
 			s.Percent,
 		))
 	}
+	doc.WriteString("\n")
+
+	// Footer line with border junction (left-side connection '┤')
+	bFooter := lipgloss.RoundedBorder()
+	bFooter.Left = "┤"
+	previewFooterStyle := newStyle().
+		BorderStyle(bFooter).
+		BorderForeground(MochaOverlay).
+		Padding(0, 1)
+
+	footerText := "Status: Exploring Agentic AI"
+	renderedFooterInfo := previewFooterStyle.Render(footerText)
+	footerLineWidth := width - lipgloss.Width(renderedFooterInfo)
+	if footerLineWidth < 0 {
+		footerLineWidth = 0
+	}
+	footerLineStr := lineStyle.Render(strings.Repeat("─", footerLineWidth))
+	footerLine := lipgloss.JoinHorizontal(lipgloss.Center, footerLineStr, renderedFooterInfo)
+	doc.WriteString(footerLine + "\n")
 
 	return doc.String()
 }
@@ -521,10 +553,22 @@ var WorkExperience = []Job{
 func RenderExperience(width int) string {
 	doc := strings.Builder{}
 
-	headerLine := lipgloss.JoinHorizontal(lipgloss.Center, 
-		HeaderStyle.Render("Experience"),
-		newStyle().Foreground(MochaSubtext).Render("Journey & Education"),
-	)
+	// Header line with border junction (right-side connection '├')
+	bHeader := lipgloss.RoundedBorder()
+	bHeader.Right = "├"
+	previewHeaderStyle := newStyle().
+		BorderStyle(bHeader).
+		BorderForeground(MochaOverlay).
+		Padding(0, 1)
+
+	renderedTitle := previewHeaderStyle.Render("Experience")
+	lineWidth := width - lipgloss.Width(renderedTitle)
+	if lineWidth < 0 {
+		lineWidth = 0
+	}
+	lineStyle := newStyle().Foreground(MochaOverlay)
+	lineStr := lineStyle.Render(strings.Repeat("─", lineWidth))
+	headerLine := lipgloss.JoinHorizontal(lipgloss.Center, renderedTitle, lineStr)
 	doc.WriteString(headerLine + "\n\n")
 
 	for _, job := range WorkExperience {
@@ -557,45 +601,93 @@ func RenderExperience(width int) string {
 
 		doc.WriteString(timelineRow + "\n")
 	}
+	doc.WriteString("\n")
+
+	// Footer line with border junction (left-side connection '┤')
+	bFooter := lipgloss.RoundedBorder()
+	bFooter.Left = "┤"
+	previewFooterStyle := newStyle().
+		BorderStyle(bFooter).
+		BorderForeground(MochaOverlay).
+		Padding(0, 1)
+
+	footerText := "Journey & Education"
+	renderedFooterInfo := previewFooterStyle.Render(footerText)
+	footerLineWidth := width - lipgloss.Width(renderedFooterInfo)
+	if footerLineWidth < 0 {
+		footerLineWidth = 0
+	}
+	footerLineStr := lineStyle.Render(strings.Repeat("─", footerLineWidth))
+	footerLine := lipgloss.JoinHorizontal(lipgloss.Center, footerLineStr, renderedFooterInfo)
+	doc.WriteString(footerLine + "\n")
 
 	return doc.String()
 }
 
 // RenderContact renders social and contact info
-// RenderContact renders social and contact info
 func RenderContact(width int) string {
 	doc := strings.Builder{}
 
-	headerLine := lipgloss.JoinHorizontal(lipgloss.Center, 
-		HeaderStyle.Render("Contact"),
-		newStyle().Foreground(MochaSubtext).Render("Let's connect!"),
-	)
+	// Header line with border junction (right-side connection '├')
+	bHeader := lipgloss.RoundedBorder()
+	bHeader.Right = "├"
+	previewHeaderStyle := newStyle().
+		BorderStyle(bHeader).
+		BorderForeground(MochaOverlay).
+		Padding(0, 1)
+
+	renderedTitle := previewHeaderStyle.Render("Contact")
+	lineWidth := width - lipgloss.Width(renderedTitle)
+	if lineWidth < 0 {
+		lineWidth = 0
+	}
+	lineStyle := newStyle().Foreground(MochaOverlay)
+	lineStr := lineStyle.Render(strings.Repeat("─", lineWidth))
+	headerLine := lipgloss.JoinHorizontal(lipgloss.Center, renderedTitle, lineStr)
 	doc.WriteString(headerLine + "\n\n")
+
 	doc.WriteString("I am always open to discussing new projects, collaboration, or career opportunities.\n\n")
 
 	contactItems := [][]string{
-		{"🌐 Github Profile", "github.com/23f2005639"},
-		{"💼 LinkedIn", "linkedin.com/in/shreyas-namdeo-2119b0290"},
-		{"📧 Email", "namdeoshreyaslink@gmail.com"},
-		{"📧 Alt Email", "namdeoshreyas@gmail.com"},
-		{"📞 Phone Number", "+91-9826411080"},
-		{"📍 Location", "Indore, MP"},
+		{"Github Profile", "github.com/23f2005639"},
+		{"LinkedIn", "linkedin.com/in/shreyas-namdeo-2119b0290"},
+		{"Email", "namdeoshreyaslink@gmail.com"},
+		{"Alt Email", "namdeoshreyas@gmail.com"},
+		{"Phone Number", "+91-9826411080"},
+		{"Location", "Indore, MP"},
 	}
 
 	tableBuilder := strings.Builder{}
 	for _, item := range contactItems {
-		label := newStyle().Foreground(Yellow).Bold(true).Width(17).Render(item[0])
+		label := newStyle().Foreground(Yellow).Bold(true).Width(15).Render(item[0])
 		val := newStyle().Foreground(Blue).Render(item[1])
 		tableBuilder.WriteString(fmt.Sprintf("%s │ %s\n", label, val))
 	}
 
-	cardWidth := width - 8
+	cardWidth := width - 4
 	if cardWidth < 20 {
 		cardWidth = 20
 	}
 	contactCardStyle := CardStyle.Copy().BorderForeground(Blue).Width(cardWidth)
-	doc.WriteString(contactCardStyle.Render(tableBuilder.String()) + "\n")
-	doc.WriteString(newStyle().Italic(true).Foreground(MochaSubtext).Render("Feel free to drop a message in the Guestbook section (Page 5)!") + "\n")
+	doc.WriteString(contactCardStyle.Render(tableBuilder.String()) + "\n\n")
+
+	// Footer line with border junction (left-side connection '┤')
+	bFooter := lipgloss.RoundedBorder()
+	bFooter.Left = "┤"
+	previewFooterStyle := newStyle().
+		BorderStyle(bFooter).
+		BorderForeground(MochaOverlay).
+		Padding(0, 1)
+
+	footerText := "Let's connect!"
+	renderedFooterInfo := previewFooterStyle.Render(footerText)
+	footerLineWidth := width - lipgloss.Width(renderedFooterInfo)
+	if footerLineWidth < 0 {
+		footerLineWidth = 0
+	}
+	footerLineStr := lineStyle.Render(strings.Repeat("─", footerLineWidth))
+	footerLine := lipgloss.JoinHorizontal(lipgloss.Center, footerLineStr, renderedFooterInfo)
+	doc.WriteString(footerLine + "\n")
 
 	return doc.String()
 }
@@ -697,33 +789,63 @@ var QuizQuestions = []QuizQuestion{
 func RenderQuiz(activeQ int, selectedOpt int, score int, isFinished bool, submitted bool, showFeedback string, width int) string {
 	doc := strings.Builder{}
 
-	headerLine := lipgloss.JoinHorizontal(lipgloss.Center, 
-		HeaderStyle.Render("Quiz"),
-		newStyle().Foreground(MochaSubtext).Render("AI/ML Knowledge Test"),
-	)
+	// Header line with border junction (right-side connection '├')
+	bHeader := lipgloss.RoundedBorder()
+	bHeader.Right = "├"
+	previewHeaderStyle := newStyle().
+		BorderStyle(bHeader).
+		BorderForeground(MochaOverlay).
+		Padding(0, 1)
+
+	renderedTitle := previewHeaderStyle.Render("Quiz")
+	lineWidth := width - lipgloss.Width(renderedTitle)
+	if lineWidth < 0 {
+		lineWidth = 0
+	}
+	lineStyle := newStyle().Foreground(MochaOverlay)
+	lineStr := lineStyle.Render(strings.Repeat("─", lineWidth))
+	headerLine := lipgloss.JoinHorizontal(lipgloss.Center, renderedTitle, lineStr)
 	doc.WriteString(headerLine + "\n\n")
 
 	if isFinished {
-		doc.WriteString(TitleStyle.Render("🎉 QUIZ COMPLETED!") + "\n\n")
+		doc.WriteString(TitleStyle.Render("QUIZ COMPLETED!") + "\n\n")
 		doc.WriteString(fmt.Sprintf("Your Final Score: %s\n\n", newStyle().Foreground(Green).Bold(true).Render(fmt.Sprintf("%d / %d", score, len(QuizQuestions)))))
 
 		var rating string
 		if score == len(QuizQuestions) {
-			rating = "Excellent! You are an AI/ML Master! 🤖"
+			rating = "Excellent! You are an AI/ML Master!"
 		} else if score >= len(QuizQuestions)-1 {
-			rating = "Great job! You know your agentic systems! 🧠"
+			rating = "Great job! You know your agentic systems!"
 		} else {
-			rating = "Nice try! Keep learning in public! 🌱"
+			rating = "Nice try! Keep learning in public!"
 		}
 		doc.WriteString(newStyle().Foreground(Yellow).Render(rating) + "\n\n")
-		doc.WriteString("Press [R] to restart the quiz, or use tab/number keys to navigate elsewhere.\n")
+		doc.WriteString("Press [R] to restart the quiz, or use tab/number keys to navigate elsewhere.\n\n")
+
+		// Footer line with border junction (left-side connection '┤')
+		bFooter := lipgloss.RoundedBorder()
+		bFooter.Left = "┤"
+		previewFooterStyle := newStyle().
+			BorderStyle(bFooter).
+			BorderForeground(MochaOverlay).
+			Padding(0, 1)
+
+		footerText := fmt.Sprintf("Final Score: %d/%d", score, len(QuizQuestions))
+		renderedFooterInfo := previewFooterStyle.Render(footerText)
+		footerLineWidth := width - lipgloss.Width(renderedFooterInfo)
+		if footerLineWidth < 0 {
+			footerLineWidth = 0
+		}
+		footerLineStr := lineStyle.Render(strings.Repeat("─", footerLineWidth))
+		footerLine := lipgloss.JoinHorizontal(lipgloss.Center, footerLineStr, renderedFooterInfo)
+		doc.WriteString(footerLine + "\n")
+
 		return doc.String()
 	}
 
 	q := QuizQuestions[activeQ]
-	doc.WriteString(fmt.Sprintf("Question %d of %d\n\n", activeQ+1, len(QuizQuestions)))
 	
-	questionStyle := TitleStyle.Copy().Foreground(Blue).Width(width - 8)
+	questionStyle := TitleStyle.Copy().Foreground(Blue).Width(width - 4)
 	doc.WriteString(questionStyle.Render(q.Text) + "\n\n")
 
 	for i, opt := range q.Options {
@@ -735,7 +857,7 @@ func RenderQuiz(activeQ int, selectedOpt int, score int, isFinished bool, submit
 			style = style.Foreground(Green).Bold(true)
 		}
 
-		optWidth := width - 14
+		optWidth := width - 10
 		if optWidth < 15 {
 			optWidth = 15
 		}
@@ -747,10 +869,28 @@ func RenderQuiz(activeQ int, selectedOpt int, score int, isFinished bool, submit
 
 	if submitted {
 		doc.WriteString(showFeedback + "\n\n")
-		doc.WriteString("Press [ENTER] to continue...\n")
+		doc.WriteString("Press [ENTER] to continue...\n\n")
 	} else {
-		doc.WriteString("Use UP/DOWN arrows (or J/K) to select your answer and press [ENTER] to submit!\n")
+		doc.WriteString("Use UP/DOWN arrows (or J/K) to select your answer and press [ENTER] to submit!\n\n")
 	}
+
+	// Footer line with border junction (left-side connection '┤')
+	bFooter := lipgloss.RoundedBorder()
+	bFooter.Left = "┤"
+	previewFooterStyle := newStyle().
+		BorderStyle(bFooter).
+		BorderForeground(MochaOverlay).
+		Padding(0, 1)
+
+	footerText := fmt.Sprintf("Question %d of %d", activeQ+1, len(QuizQuestions))
+	renderedFooterInfo := previewFooterStyle.Render(footerText)
+	footerLineWidth := width - lipgloss.Width(renderedFooterInfo)
+	if footerLineWidth < 0 {
+		footerLineWidth = 0
+	}
+	footerLineStr := lineStyle.Render(strings.Repeat("─", footerLineWidth))
+	footerLine := lipgloss.JoinHorizontal(lipgloss.Center, footerLineStr, renderedFooterInfo)
+	doc.WriteString(footerLine + "\n")
 
 	return doc.String()
 }

@@ -196,13 +196,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					q := QuizQuestions[m.quizActiveQ]
 					if m.quizSelectedOpt == q.Correct {
 						m.quizScore++
-						m.quizFeedback = lipgloss.NewStyle().Foreground(Green).Bold(true).Render("✅ CORRECT!")
+						m.quizFeedback = lipgloss.NewStyle().Foreground(Green).Bold(true).Render("CORRECT!")
 						m.slime.SetState(StateHappy, "Wiggle! Correct!")
 					} else {
 						correctText := q.Options[q.Correct]
 						m.quizFeedback = fmt.Sprintf(
 							"%s\nCorrect answer: %s",
-							lipgloss.NewStyle().Foreground(Pink).Bold(true).Render("❌ INCORRECT!"),
+							lipgloss.NewStyle().Foreground(Pink).Bold(true).Render("INCORRECT!"),
 							lipgloss.NewStyle().Foreground(Yellow).Render(correctText),
 						)
 						m.slime.SetState(StateCurious, "Splat! Not quite right!")
@@ -284,7 +284,7 @@ func (m Model) View() string {
 		Padding(0, 1).
 		Bold(true).
 		MarginBottom(1).
-		Render("🐾 PORTFOLIO")
+		Render("PORTFOLIO")
 	sidebarBuilder.WriteString(sidebarTitle + "\n\n")
 
 	for i, name := range tabNames {
@@ -388,7 +388,7 @@ func (m Model) View() string {
 		Padding(0, 2).
 		Width(m.width)
 
-	headerText := "🐱 SSH TERMINAL PORTFOLIO"
+	headerText := "SSH TERMINAL PORTFOLIO"
 	sshInfoText := fmt.Sprintf("CONNECTED: %s@%s | KEY: %s", m.sshUser, m.sshIP, truncateFingerprint(m.sshKeyFinger))
 	
 	spaceCount := m.width - len(headerText) - len(sshInfoText) - 4
