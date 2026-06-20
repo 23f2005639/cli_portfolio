@@ -146,24 +146,34 @@ func RenderAboutMe(width int) string {
 	headerLine := lipgloss.JoinHorizontal(lipgloss.Center, renderedTitle, lineStr)
 	doc.WriteString(headerLine + "\n\n")
 
-	bioText := "Greetings, I'm Shreyas Namdeo, an AI enthusiast who spends an unhealthy amount of time trying to teach machines to think, while secretly wondering why they're still not doing my assignments. Currently, I'm delving into the world of Agentic AI—because why settle for ordinary when you can have an AI with a personality crisis? If you'd like to connect, whether to chat about AI or to share your own experiences of overestimating technology, feel free to reach out."
+	bioText := "Greetings, I'm Shreyas Namdeo, an AI enthusiast teaching machines to think (and secretly wondering why they won't do my assignments). Currently delving into Agentic AI—because why settle for ordinary when you can have an AI with a personality crisis? Let's connect and chat about AI!"
 	bioRendered := newStyle().Foreground(MochaText).Width(width).Render(bioText)
 	doc.WriteString(bioRendered + "\n\n")
 
-	doc.WriteString(TitleStyle.Render("CURRENTLY LEARNING") + "\n")
+	doc.WriteString(TitleStyle.Render("CURRENTLY LEARNING") + "\n\n")
 	learningItems := [][]string{
-		{"Agentic AI", "Building autonomous agents with LangChain & LlamaIndex"},
-		{"Python for ML", "Data pipelines, fine-tuning, RAG systems"},
-		{"System Design", "Scalable architectures and distributed systems"},
-		{"Open Source", "Contributing to projects I use daily"},
+		{"Agentic AI", "LangChain & LlamaIndex agents"},
+		{"Python for ML", "Data pipelines, fine-tuning, RAG"},
+		{"System Design", "Scalable & distributed systems"},
+		{"Open Source", "Contributing to developer tools"},
 	}
+	
+	learningItemStyle := newStyle().
+		Border(lipgloss.NormalBorder(), false, false, false, true).
+		BorderForeground(Yellow).
+		PaddingLeft(1).
+		MarginLeft(2).
+		Width(width - 4)
+
 	for _, item := range learningItems {
 		label := newStyle().Foreground(Yellow).Bold(true).Render(item[0])
-		doc.WriteString(fmt.Sprintf("• %s: %s\n", label, item[1]))
+		desc := newStyle().Foreground(MochaSubtext).Render(item[1])
+		cardContent := fmt.Sprintf("%s: %s", label, desc)
+		doc.WriteString(learningItemStyle.Render(cardContent) + "\n")
 	}
 	doc.WriteString("\n")
 
-	doc.WriteString(TitleStyle.Render("CAPABILITY MATRIX") + "\n")
+	doc.WriteString(TitleStyle.Render("CAPABILITY MATRIX") + "\n\n")
 	skills := []struct {
 		Name     string
 		Category string
@@ -179,19 +189,58 @@ func RenderAboutMe(width int) string {
 		{"Docker / Linux", "Infra", 70},
 	}
 
-	for _, s := range skills {
-		bar := renderProgressBar(s.Percent, 10)
-		barColored := newStyle().Foreground(Green).Render(bar)
-		categoryBadge := CategoryBadgeStyle.Render(s.Category)
-		doc.WriteString(fmt.Sprintf(
-			"• %-26s %s  %s  %3d%%\n",
-			s.Name,
-			categoryBadge,
-			barColored,
-			s.Percent,
-		))
+	leftCol := strings.Builder{}
+	rightCol := strings.Builder{}
+	
+	colWidth := (width - 6) / 2
+	if colWidth < 25 {
+		colWidth = 25
 	}
-	doc.WriteString("\n")
+	
+	cardWidth := colWidth - 4
+	if cardWidth < 15 {
+		cardWidth = 15
+	}
+
+	itemStyle := newStyle().
+		Border(lipgloss.NormalBorder(), false, false, false, true).
+		BorderForeground(Sapphire).
+		PaddingLeft(1).
+		MarginLeft(2).
+		Width(cardWidth)
+
+	for i, s := range skills {
+		bar := renderProgressBar(s.Percent, 8)
+		barColored := newStyle().Foreground(Green).Render(bar)
+		bracketsStyle := newStyle().Foreground(MochaOverlay)
+		barWithBrackets := bracketsStyle.Render("[") + barColored + bracketsStyle.Render("]")
+		
+		percentPart := newStyle().Foreground(Green).Render(fmt.Sprintf("%2d%%", s.Percent))
+		
+		// Determine label and padding so the progress bars align perfectly
+		label := s.Name
+		if len(label) > 14 {
+			label = label[:11] + "..."
+		}
+		labelWithPadding := fmt.Sprintf("%-14s", label)
+		namePart := newStyle().Foreground(MochaText).Bold(true).Render(labelWithPadding)
+		
+		cardContent := fmt.Sprintf("%s %s %s", namePart, barWithBrackets, percentPart)
+		renderedCard := itemStyle.Render(cardContent)
+		
+		if i%2 == 0 {
+			leftCol.WriteString(renderedCard + "\n")
+		} else {
+			rightCol.WriteString(renderedCard + "\n")
+		}
+	}
+	
+	renderedMatrix := lipgloss.JoinHorizontal(lipgloss.Top,
+		leftCol.String(),
+		"  ",
+		rightCol.String(),
+	)
+	doc.WriteString(renderedMatrix + "\n")
 
 	// Footer line with border junction (left-side connection '┤')
 	bFooter := lipgloss.RoundedBorder()
