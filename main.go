@@ -134,8 +134,8 @@ type GHRepo struct {
 }
 
 func fetchGithubRepos(username string) []tui.Project {
-	client := &http.Client{Timeout: 5 * time.Second}
-	resp, err := client.Get(fmt.Sprintf("https://api.github.com/users/%s/repos?sort=updated&per_page=10", username))
+	client := &http.Client{Timeout: 10 * time.Second}
+	resp, err := client.Get(fmt.Sprintf("https://api.github.com/users/%s/repos?sort=updated&per_page=100", username))
 	if err != nil {
 		log.Printf("failed to fetch github repos: %v", err)
 		return nil
@@ -159,9 +159,13 @@ func fetchGithubRepos(username string) []tui.Project {
 			continue
 		}
 
-		tech := []string{r.Language}
-		if r.Language == "" {
-			tech = []string{"GitHub Project"}
+		tech := fetchRepoLanguages(client, username, r.Name)
+		if len(tech) == 0 {
+			if r.Language != "" {
+				tech = []string{r.Language}
+			} else {
+				tech = []string{"GitHub Project"}
+			}
 		}
 
 		desc := r.Description
@@ -177,4 +181,52 @@ func fetchGithubRepos(username string) []tui.Project {
 		})
 	}
 	return projects
+}
+
+// fetchRepoLanguages fetches the languages used in a repo and returns the top 3 by usage
+func fetchRepoLanguages(client *http.Client, username, repoName string) []string {
+	url := fmt.Sprintf("https://api.github.com/repos/%s/%s/languages", username, repoName)
+	resp, err := client.Get(url)
+	if err != nil {
+		return nil
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil
+	}
+
+	var langMap map[string]int
+	if err := json.NewDecoder(resp.Body).Decode(&langMap); err != nil {
+		return nil
+	}
+
+	if len(langMap) == 0 {
+		return nil
+	}
+
+	// Sort languages by byte count descending, pick top 3
+	type langEntry struct {
+		name  string
+		bytes int
+	}
+	var entries []langEntry
+	for name, bytes := range langMap {
+		entries = append(entries, langEntry{name, bytes})
+	}
+	// Simple insertion sort (small N)
+	for i := 1; i < len(entries); i++ {
+		for j := i; j > 0 && entries[j].bytes > entries[j-1].bytes; j-- {
+			entries[j], entries[j-1] = entries[j-1], entries[j]
+		}
+	}
+
+	var result []string
+	for i, e := range entries {
+		if i >= 3 {
+			break
+		}
+		result = append(result, e.name)
+	}
+	return result
 }

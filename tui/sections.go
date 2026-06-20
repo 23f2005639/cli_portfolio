@@ -56,8 +56,7 @@ var (
 			Foreground(lipgloss.Color("#11111b")).
 			Background(Lavender).
 			Padding(0, 1).
-			MarginRight(1).
-			MarginBottom(1)
+			MarginRight(1)
 
 	InlineBadgeStyle = newStyle().
 			Foreground(lipgloss.Color("#11111b")).
@@ -210,28 +209,23 @@ func RenderAboutMe(width int) string {
 		Width(cardWidth)
 
 	for i, s := range skills {
-		bar := renderProgressBar(s.Percent, 8)
+		bar := renderProgressBar(s.Percent, 10)
 		barColored := newStyle().Foreground(Green).Render(bar)
 		bracketsStyle := newStyle().Foreground(MochaOverlay)
 		barWithBrackets := bracketsStyle.Render("[") + barColored + bracketsStyle.Render("]")
 		
 		percentPart := newStyle().Foreground(Green).Render(fmt.Sprintf("%2d%%", s.Percent))
 		
-		// Determine label and padding so the progress bars align perfectly
-		label := s.Name
-		if len(label) > 14 {
-			label = label[:11] + "..."
-		}
-		labelWithPadding := fmt.Sprintf("%-14s", label)
-		namePart := newStyle().Foreground(MochaText).Bold(true).Render(labelWithPadding)
+		namePart := newStyle().Foreground(MochaText).Bold(true).Render(s.Name)
+		detailLine := fmt.Sprintf("%s %s", barWithBrackets, percentPart)
 		
-		cardContent := fmt.Sprintf("%s %s %s", namePart, barWithBrackets, percentPart)
+		cardContent := fmt.Sprintf("%s\n%s", namePart, detailLine)
 		renderedCard := itemStyle.Render(cardContent)
 		
 		if i%2 == 0 {
-			leftCol.WriteString(renderedCard + "\n")
+			leftCol.WriteString(renderedCard + "\n\n")
 		} else {
-			rightCol.WriteString(renderedCard + "\n")
+			rightCol.WriteString(renderedCard + "\n\n")
 		}
 	}
 	
@@ -325,10 +319,7 @@ func RenderProjects(selectedIndex int, width int) string {
 
 		for i := startIdx; i < endIdx; i++ {
 			proj := ProjectsList[i]
-			techStr := ""
-			if len(proj.Tech) > 0 {
-				techStr = proj.Tech[0]
-			}
+			techStr := strings.Join(proj.Tech, ", ")
 			
 			if i == selectedIndex {
 				itemTitle := newStyle().Foreground(Mauve).Bold(true).Render(proj.Title)
@@ -376,7 +367,7 @@ func RenderProjects(selectedIndex int, width int) string {
 			for _, t := range proj.Tech {
 				techBadges = append(techBadges, SkillBadgeStyle.Render(t))
 			}
-			techStrJoined := strings.Join(techBadges, " ")
+			techStrJoined := lipgloss.JoinHorizontal(lipgloss.Center, techBadges...)
 
 			// Footer line with border junction (left-side connection '┤')
 			bFooter := lipgloss.RoundedBorder()
@@ -445,10 +436,7 @@ func RenderProjects(selectedIndex int, width int) string {
 
 	for i := startIdx; i < endIdx; i++ {
 		proj := ProjectsList[i]
-		techStr := ""
-		if len(proj.Tech) > 0 {
-			techStr = proj.Tech[0]
-		}
+		techStr := strings.Join(proj.Tech, ", ")
 		
 		if i == selectedIndex {
 			itemTitle := newStyle().Foreground(Mauve).Bold(true).Render(proj.Title)
@@ -504,7 +492,7 @@ func RenderProjects(selectedIndex int, width int) string {
 		for _, t := range proj.Tech {
 			techBadges = append(techBadges, SkillBadgeStyle.Render(t))
 		}
-		techStrJoined := strings.Join(techBadges, " ")
+		techStrJoined := lipgloss.JoinHorizontal(lipgloss.Center, techBadges...)
 
 		// Footer line with border junction (left-side connection '┤')
 		bFooter := lipgloss.RoundedBorder()

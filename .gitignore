@@ -11,3 +11,5 @@
 .vscode/
 *.png
 
+test_main
+yappad_ref/
