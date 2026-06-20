@@ -278,15 +278,22 @@ func (m Model) View() string {
 
 	// Sidebar block
 	sidebarBuilder := strings.Builder{}
-	sidebarBuilder.WriteString(lipgloss.NewStyle().Foreground(Pink).Bold(true).Render("🐾 PORTFOLIO") + "\n\n")
+	sidebarTitle := lipgloss.NewStyle().
+		Foreground(MochaCrust).
+		Background(Pink).
+		Padding(0, 1).
+		Bold(true).
+		MarginBottom(1).
+		Render("🐾 PORTFOLIO")
+	sidebarBuilder.WriteString(sidebarTitle + "\n\n")
 
 	for i, name := range tabNames {
-		style := lipgloss.NewStyle().PaddingLeft(1).Background(MochaMantle)
+		style := lipgloss.NewStyle().PaddingLeft(1).Width(28)
 		if i == m.activeTab {
 			if m.focus == FocusSidebar {
-				style = style.Foreground(lipgloss.Color("#11111b")).Background(Green).Bold(true)
+				style = style.Foreground(MochaCrust).Background(Lavender).Bold(true)
 			} else {
-				style = style.Foreground(Green).Bold(true).Border(lipgloss.NormalBorder(), false, false, false, true).BorderForeground(Green).PaddingLeft(0)
+				style = style.Foreground(Mauve).Bold(true).Border(lipgloss.NormalBorder(), false, false, false, true).BorderForeground(Mauve).PaddingLeft(0).Width(28)
 			}
 		} else {
 			style = style.Foreground(MochaSubtext)
@@ -297,10 +304,10 @@ func (m Model) View() string {
 	sidebarBuilder.WriteString("\n")
 
 	// Render slime in sidebar
-	slimeStyle := lipgloss.NewStyle().Foreground(Yellow).Background(MochaMantle)
+	slimeStyle := lipgloss.NewStyle().Foreground(Yellow).Background(MochaBase)
 	bubbleStyle := lipgloss.NewStyle().
 		Foreground(MochaText).
-		Background(MochaMantle).
+		Background(MochaBase).
 		Border(lipgloss.RoundedBorder()).
 		BorderForeground(Mauve).
 		Width(24)
@@ -308,49 +315,54 @@ func (m Model) View() string {
 	sidebarBuilder.WriteString(m.slime.Render(slimeStyle, bubbleStyle))
 
 	sidebarBox := lipgloss.NewStyle().
-		Border(lipgloss.RoundedBorder()).
-		BorderForeground(MochaOverlay).
-		Background(MochaMantle).
+		Background(MochaBase).
 		Foreground(MochaText).
 		Padding(1, 2).
 		Width(34).
-		Height(m.height - 5)
+		Height(m.height - 7)
 
 	// Content block
 	var contentStr string
-	contentWidth := m.width - 40 // sidebar is 34, plus borders/padding
+	contentWidth := m.width - 40 // sidebar is 34, plus spacing
 	if contentWidth < 30 {
 		contentWidth = 30
 	}
 
 	switch m.activeTab {
 	case tabAbout:
-		contentStr = RenderAboutMe(contentWidth)
+		contentStr = RenderAboutMe(contentWidth - 6)
 	case tabProjects:
-		contentStr = RenderProjects(m.selectedProj, contentWidth)
+		contentStr = RenderProjects(m.selectedProj, contentWidth - 6)
 	case tabExperience:
-		contentStr = RenderExperience(contentWidth)
+		contentStr = RenderExperience(contentWidth - 6)
 	case tabContact:
-		contentStr = RenderContact(contentWidth)
+		contentStr = RenderContact(contentWidth - 6)
 	case tabQuiz:
-		contentStr = RenderQuiz(m.quizActiveQ, m.quizSelectedOpt, m.quizScore, m.quizIsFinished, m.quizSubmitted, m.quizFeedback, contentWidth)
+		contentStr = RenderQuiz(m.quizActiveQ, m.quizSelectedOpt, m.quizScore, m.quizIsFinished, m.quizSubmitted, m.quizFeedback, contentWidth - 6)
 	}
 
 	contentBox := lipgloss.NewStyle().
-		Border(lipgloss.RoundedBorder()).
-		BorderForeground(m.contentBorderColor()).
 		Background(MochaBase).
 		Foreground(MochaText).
 		Padding(1, 3).
 		Width(contentWidth).
-		Height(m.height - 5)
+		Height(m.height - 7)
 
-	// Combine horizontal panels
-	layout := lipgloss.JoinHorizontal(
+	// Combine horizontal panels and wrap in one app box
+	innerLayout := lipgloss.JoinHorizontal(
 		lipgloss.Top,
 		sidebarBox.Render(sidebarBuilder.String()),
+		lipgloss.NewStyle().Foreground(MochaOverlay).Render("│\n"+strings.Repeat("│\n", m.height-9)),
 		contentBox.Render(contentStr),
 	)
+
+	appBox := lipgloss.NewStyle().
+		Border(lipgloss.RoundedBorder()).
+		BorderForeground(m.contentBorderColor()).
+		Background(MochaBase).
+		Width(m.width - 2). // slight margin from terminal edge
+		Render(innerLayout)
+
 
 	// Add footer helper
 	footerStyle := lipgloss.NewStyle().
@@ -387,14 +399,15 @@ func (m Model) View() string {
 		lipgloss.NewStyle().Foreground(Sapphire).Background(MochaCrust).Render(sshInfoText),
 	))
 
-	return header + "\n" + layout + "\n" + footer
+	// wrap layout inside appBox
+	return header + "\n" + lipgloss.NewStyle().PaddingLeft(1).Render(appBox) + "\n" + footer
 }
 
 func (m Model) contentBorderColor() lipgloss.Color {
 	if m.focus == FocusContent {
-		return Green
+		return Mauve
 	}
-	return Mauve
+	return MochaOverlay
 }
 
 func max(a, b int) int {

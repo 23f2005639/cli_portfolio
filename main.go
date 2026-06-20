@@ -16,11 +16,13 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/charmbracelet/lipgloss"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/wish"
 	"github.com/charmbracelet/wish/bubbletea"
 	"github.com/charmbracelet/wish/logging"
 	"github.com/charmbracelet/ssh"
+	"github.com/muesli/termenv"
 	"ssh-portfolio/db"
 	"ssh-portfolio/tui"
 )
@@ -31,6 +33,10 @@ const (
 )
 
 func main() {
+	// Force TrueColor color profile and dark background globally for Lipgloss
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	lipgloss.SetHasDarkBackground(true)
+
 	// Create directories for data and keys
 	err := os.MkdirAll("data", 0755)
 	if err != nil {

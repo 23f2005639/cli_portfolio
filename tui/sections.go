@@ -29,9 +29,17 @@ var (
 
 	// Base Styles
 	HeaderStyle = lipgloss.NewStyle().
-			Foreground(Lavender).
+			Foreground(MochaCrust).
+			Background(Mauve).
 			Bold(true).
-			MarginBottom(1)
+			Padding(0, 1).
+			MarginRight(2)
+
+	SecondaryTagStyle = lipgloss.NewStyle().
+			Foreground(MochaCrust).
+			Background(Lavender).
+			Padding(0, 1).
+			MarginRight(2)
 
 	TitleStyle = lipgloss.NewStyle().
 			Foreground(Mauve).
@@ -39,7 +47,7 @@ var (
 
 	SkillBadgeStyle = lipgloss.NewStyle().
 			Foreground(lipgloss.Color("#11111b")).
-			Background(Blue).
+			Background(Lavender).
 			Padding(0, 1).
 			MarginRight(1).
 			MarginBottom(1)
@@ -113,7 +121,11 @@ func renderProgressBar(percent int, barWidth int) string {
 func RenderAboutMe(width int) string {
 	doc := strings.Builder{}
 
-	doc.WriteString(HeaderStyle.Render("👋 ABOUT ME") + "\n\n")
+	headerLine := lipgloss.JoinHorizontal(lipgloss.Center, 
+		HeaderStyle.Render("About Me"),
+		lipgloss.NewStyle().Foreground(MochaSubtext).Render("Status: Exploring Agentic AI"),
+	)
+	doc.WriteString(headerLine + "\n\n")
 	bioText := "Greetings, I'm Shreyas Namdeo, an AI enthusiast who spends an unhealthy amount of time trying to teach machines to think, while secretly wondering why they're still not doing my assignments. Currently, I'm delving into the world of Agentic AI—because why settle for ordinary when you can have an AI with a personality crisis? If you'd like to connect, whether to chat about AI or to share your own experiences of overestimating technology, feel free to reach out."
 	bioRendered := lipgloss.NewStyle().Foreground(MochaText).Width(width - 6).Render(bioText)
 	doc.WriteString(bioRendered + "\n\n")
@@ -196,19 +208,105 @@ var ProjectsList = []Project{
 func RenderProjects(selectedIndex int, width int) string {
 	doc := strings.Builder{}
 
-	doc.WriteString(HeaderStyle.Render("📂 PROJECTS") + "\n")
-	doc.WriteString("Use UP/DOWN arrows to navigate. Press ENTER to visit their links.\n\n")
-
 	if len(ProjectsList) == 0 {
 		doc.WriteString(lipgloss.NewStyle().Italic(true).Foreground(MochaSubtext).Render("Loading repositories from GitHub...") + "\n")
 		return doc.String()
 	}
 
-	doc.WriteString(TitleStyle.Render("Select a Repository:") + "\n")
-	
-	// We can show a window of projects to save vertical space
-	windowSize := 4
+	// Dynamic Layout: If width is too small, fallback to single pane
+	if width < 55 {
+		headerLine := lipgloss.JoinHorizontal(lipgloss.Center, 
+			HeaderStyle.Render("Projects"),
+			lipgloss.NewStyle().Foreground(MochaSubtext).Render(fmt.Sprintf("%d items", len(ProjectsList))),
+		)
+		doc.WriteString(headerLine + "\n\n")
+
+		startIdx := 0
+		windowSize := 4
+		if selectedIndex >= windowSize {
+			startIdx = selectedIndex - windowSize + 1
+		}
+		endIdx := startIdx + windowSize
+		if endIdx > len(ProjectsList) {
+			endIdx = len(ProjectsList)
+			startIdx = endIdx - windowSize
+			if startIdx < 0 {
+				startIdx = 0
+			}
+		}
+
+		for i := startIdx; i < endIdx; i++ {
+			proj := ProjectsList[i]
+			techStr := ""
+			if len(proj.Tech) > 0 {
+				techStr = proj.Tech[0]
+			}
+			
+			if i == selectedIndex {
+				itemTitle := lipgloss.NewStyle().Foreground(Mauve).Bold(true).Render(proj.Title)
+				itemSub := lipgloss.NewStyle().Foreground(MochaText).Render("Tech: " + techStr)
+				renderedItem := lipgloss.NewStyle().
+					Border(lipgloss.NormalBorder(), false, false, false, true).
+					BorderForeground(Mauve).
+					PaddingLeft(1).
+					Render(itemTitle + "\n" + itemSub)
+				doc.WriteString(renderedItem + "\n\n")
+			} else {
+				itemTitle := lipgloss.NewStyle().Foreground(MochaSubtext).Render(proj.Title)
+				itemSub := lipgloss.NewStyle().Foreground(MochaOverlay).Render("Tech: " + techStr)
+				doc.WriteString(lipgloss.NewStyle().PaddingLeft(2).Render(itemTitle+"\n"+itemSub) + "\n\n")
+			}
+		}
+
+		doc.WriteString(lipgloss.NewStyle().Foreground(MochaOverlay).Render(strings.Repeat("─", width)) + "\n\n")
+
+		if selectedIndex >= 0 && selectedIndex < len(ProjectsList) {
+			proj := ProjectsList[selectedIndex]
+			var techBadges []string
+			for _, t := range proj.Tech {
+				techBadges = append(techBadges, InlineBadgeStyle.Copy().Background(Lavender).Render(t))
+			}
+			techStrJoined := strings.Join(techBadges, " ")
+
+			cardContent := fmt.Sprintf(
+				"%s\n\n%s\n\n%s\n\n%s",
+				lipgloss.NewStyle().Foreground(Sapphire).Bold(true).Render(proj.Title),
+				lipgloss.NewStyle().Foreground(MochaText).Width(width-6).Render(proj.Desc),
+				techStrJoined,
+				lipgloss.NewStyle().Foreground(Blue).Render("🔗 "+proj.Link),
+			)
+
+			cardStyle := lipgloss.NewStyle().
+				Border(lipgloss.RoundedBorder()).
+				BorderForeground(MochaOverlay).
+				Padding(1, 2).
+				Width(width - 6)
+			doc.WriteString(cardStyle.Render(cardContent) + "\n")
+		}
+		return doc.String()
+	}
+
+	// Dual-pane layout: List on left, Details on right
+	leftWidth := width / 3
+	if leftWidth < 25 {
+		leftWidth = 25
+	}
+	rightWidth := width - leftWidth - 2 // spacing is 2
+
+	leftColumn := strings.Builder{}
+	rightColumn := strings.Builder{}
+
+	// Headers
+	leftHeader := lipgloss.JoinHorizontal(lipgloss.Center, 
+		HeaderStyle.Render("Projects"),
+		lipgloss.NewStyle().Foreground(MochaSubtext).Render(fmt.Sprintf("%d items", len(ProjectsList))),
+	)
+	leftColumn.WriteString(leftHeader + "\n\n")
+	rightColumn.WriteString(SecondaryTagStyle.Render("Preview") + "\n\n")
+
+	// Render list to leftColumn
 	startIdx := 0
+	windowSize := 6
 	if selectedIndex >= windowSize {
 		startIdx = selectedIndex - windowSize + 1
 	}
@@ -221,62 +319,75 @@ func RenderProjects(selectedIndex int, width int) string {
 		}
 	}
 
-	// Show scroll indicators if necessary
 	if startIdx > 0 {
-		doc.WriteString(lipgloss.NewStyle().Foreground(Yellow).Render("  ▲ ... more projects ...") + "\n")
-	} else {
-		doc.WriteString("\n")
+		leftColumn.WriteString(lipgloss.NewStyle().Foreground(MochaOverlay).Render("  ...") + "\n")
 	}
 
 	for i := startIdx; i < endIdx; i++ {
 		proj := ProjectsList[i]
-		lang := ""
-		if len(proj.Tech) > 0 && proj.Tech[0] != "" {
-			lang = fmt.Sprintf(" (%s)", proj.Tech[0])
+		techStr := ""
+		if len(proj.Tech) > 0 {
+			techStr = proj.Tech[0]
 		}
 		
 		if i == selectedIndex {
-			itemStr := fmt.Sprintf("  ➔  %s%s", proj.Title, lang)
-			doc.WriteString(lipgloss.NewStyle().Foreground(Green).Bold(true).Render(itemStr) + "\n")
+			itemTitle := lipgloss.NewStyle().Foreground(Mauve).Bold(true).Render(proj.Title)
+			itemSub := lipgloss.NewStyle().Foreground(MochaText).Render("Tech: " + techStr)
+			
+			renderedItem := itemTitle + "\n" + itemSub
+			renderedItem = lipgloss.NewStyle().
+				Border(lipgloss.NormalBorder(), false, false, false, true).
+				BorderForeground(Mauve).
+				PaddingLeft(1).
+				Render(renderedItem)
+				
+			leftColumn.WriteString(renderedItem + "\n\n")
 		} else {
-			itemStr := fmt.Sprintf("     %s%s", proj.Title, lang)
-			doc.WriteString(lipgloss.NewStyle().Foreground(MochaSubtext).Render(itemStr) + "\n")
+			itemTitle := lipgloss.NewStyle().Foreground(MochaSubtext).Render(proj.Title)
+			itemSub := lipgloss.NewStyle().Foreground(MochaOverlay).Render("Tech: " + techStr)
+			
+			renderedItem := lipgloss.NewStyle().PaddingLeft(2).Render(itemTitle + "\n" + itemSub)
+			leftColumn.WriteString(renderedItem + "\n\n")
 		}
 	}
 
 	if endIdx < len(ProjectsList) {
-		doc.WriteString(lipgloss.NewStyle().Foreground(Yellow).Render("  ▼ ... more projects ...") + "\n")
-	} else {
-		doc.WriteString("\n")
+		leftColumn.WriteString(lipgloss.NewStyle().Foreground(MochaOverlay).Render("  ...") + "\n")
 	}
 
-	doc.WriteString("\n" + lipgloss.NewStyle().Foreground(MochaOverlay).Render(strings.Repeat("─", maxVal(10, width-8))) + "\n\n")
-
-	// Render Details of the selected project
+	// Render details card to rightColumn
 	if selectedIndex >= 0 && selectedIndex < len(ProjectsList) {
 		proj := ProjectsList[selectedIndex]
 		var techBadges []string
 		for _, t := range proj.Tech {
-			techBadges = append(techBadges, InlineBadgeStyle.Render(t))
+			techBadges = append(techBadges, InlineBadgeStyle.Copy().Background(Lavender).Render(t))
 		}
-		techStr := strings.Join(techBadges, " ")
+		techStrJoined := strings.Join(techBadges, " ")
 
 		cardContent := fmt.Sprintf(
-			"%s\n%s\n\n%s\n%s",
-			TitleStyle.Copy().Foreground(Mauve).Render(proj.Title),
-			proj.Desc,
-			techStr,
-			lipgloss.NewStyle().Foreground(Sapphire).Render("🔗 "+proj.Link),
+			"%s\n\n%s\n\n%s\n\n%s",
+			lipgloss.NewStyle().Foreground(Sapphire).Bold(true).Render(proj.Title),
+			lipgloss.NewStyle().Foreground(MochaText).Width(rightWidth-6).Render(proj.Desc),
+			techStrJoined,
+			lipgloss.NewStyle().Foreground(Blue).Render("🔗 "+proj.Link),
 		)
 
-		cardWidth := width - 8
-		if cardWidth < 20 {
-			cardWidth = 20
-		}
-		cardStyle := SelectedCardStyle.Copy().Width(cardWidth)
-		doc.WriteString(cardStyle.Render(cardContent) + "\n")
+		cardStyle := lipgloss.NewStyle().
+			Border(lipgloss.RoundedBorder()).
+			BorderForeground(MochaOverlay).
+			Padding(1, 2).
+			Width(rightWidth - 6)
+			
+		rightColumn.WriteString(cardStyle.Render(cardContent) + "\n")
 	}
 
+	layout := lipgloss.JoinHorizontal(lipgloss.Top, 
+		lipgloss.NewStyle().Width(leftWidth).Render(leftColumn.String()),
+		"  ",
+		lipgloss.NewStyle().Width(rightWidth).Render(rightColumn.String()),
+	)
+
+	doc.WriteString(layout)
 	return doc.String()
 }
 
@@ -339,7 +450,11 @@ var WorkExperience = []Job{
 func RenderExperience(width int) string {
 	doc := strings.Builder{}
 
-	doc.WriteString(HeaderStyle.Render("💼 EXPERIENCE") + "\n\n")
+	headerLine := lipgloss.JoinHorizontal(lipgloss.Center, 
+		HeaderStyle.Render("Experience"),
+		lipgloss.NewStyle().Foreground(MochaSubtext).Render("Journey & Education"),
+	)
+	doc.WriteString(headerLine + "\n\n")
 
 	for _, job := range WorkExperience {
 		// Year
@@ -380,8 +495,12 @@ func RenderExperience(width int) string {
 func RenderContact(width int) string {
 	doc := strings.Builder{}
 
-	doc.WriteString(HeaderStyle.Render("📬 CONTACT INFO") + "\n\n")
-	doc.WriteString("Let's connect! I am always open to discussing new projects, collaboration, or career opportunities.\n\n")
+	headerLine := lipgloss.JoinHorizontal(lipgloss.Center, 
+		HeaderStyle.Render("Contact"),
+		lipgloss.NewStyle().Foreground(MochaSubtext).Render("Let's connect!"),
+	)
+	doc.WriteString(headerLine + "\n\n")
+	doc.WriteString("I am always open to discussing new projects, collaboration, or career opportunities.\n\n")
 
 	contactItems := [][]string{
 		{"🌐 Github Profile", "github.com/23f2005639"},
@@ -507,7 +626,11 @@ var QuizQuestions = []QuizQuestion{
 func RenderQuiz(activeQ int, selectedOpt int, score int, isFinished bool, submitted bool, showFeedback string, width int) string {
 	doc := strings.Builder{}
 
-	doc.WriteString(HeaderStyle.Render("🧠 AI/ML TERMINAL QUIZ") + "\n\n")
+	headerLine := lipgloss.JoinHorizontal(lipgloss.Center, 
+		HeaderStyle.Render("Quiz"),
+		lipgloss.NewStyle().Foreground(MochaSubtext).Render("AI/ML Knowledge Test"),
+	)
+	doc.WriteString(headerLine + "\n\n")
 
 	if isFinished {
 		doc.WriteString(TitleStyle.Render("🎉 QUIZ COMPLETED!") + "\n\n")
