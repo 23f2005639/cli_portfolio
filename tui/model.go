@@ -288,7 +288,7 @@ func (m Model) View() string {
 	sidebarBuilder.WriteString(sidebarTitle + "\n\n")
 
 	for i, name := range tabNames {
-		style := lipgloss.NewStyle().PaddingLeft(1).Width(28)
+		style := lipgloss.NewStyle().PaddingLeft(1).Width(28).Background(MochaBase)
 		if i == m.activeTab {
 			if m.focus == FocusSidebar {
 				style = style.Foreground(MochaCrust).Background(Lavender).Bold(true)

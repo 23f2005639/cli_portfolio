@@ -276,9 +276,10 @@ func (s *Slime) Render(baseStyle lipgloss.Style, bubbleStyle lipgloss.Style) str
 		slimeColor = baseStyle.Copy().Foreground(Lavender) // Lavender Blue
 	}
 
-	faceColor := lipgloss.NewStyle().Foreground(MochaText).Bold(true).Background(MochaMantle)
-	particleColor := lipgloss.NewStyle().Foreground(Sapphire).Background(MochaMantle)
-	blushColor := lipgloss.NewStyle().Foreground(Pink).Bold(true).Background(MochaMantle)
+	faceColor := lipgloss.NewStyle().Foreground(MochaText).Bold(true).Background(MochaBase)
+	particleColor := lipgloss.NewStyle().Foreground(Sapphire).Background(MochaBase)
+	blushColor := lipgloss.NewStyle().Foreground(Pink).Bold(true).Background(MochaBase)
+	spaceStyle := lipgloss.NewStyle().Background(MochaBase)
 
 	// Build string character-by-character styling
 	var sb strings.Builder
@@ -286,7 +287,7 @@ func (s *Slime) Render(baseStyle lipgloss.Style, bubbleStyle lipgloss.Style) str
 		for _, r := range screen[i] {
 			switch r {
 			case ' ', '\t':
-				sb.WriteRune(r)
+				sb.WriteString(spaceStyle.Render(string(r)))
 			case '▒', '░', '.':
 				sb.WriteString(slimeColor.Render(string(r)))
 			case '●', 'v', 'D', '^', '-', 'o':
