@@ -12,7 +12,7 @@ import (
 // Style definitions
 var (
 	// Colors (Catppuccin Mocha Palette)
-	MochaBase    = lipgloss.Color("#1e1e2e")
+	MochaBase    = lipgloss.Color("#000000")
 	MochaMantle  = lipgloss.Color("#181825")
 	MochaCrust   = lipgloss.Color("#11111b")
 	MochaText    = lipgloss.Color("#cdd6f4")
@@ -269,26 +269,59 @@ func RenderProjects(selectedIndex int, width int) string {
 
 		if selectedIndex >= 0 && selectedIndex < len(ProjectsList) {
 			proj := ProjectsList[selectedIndex]
+
+			// Header line with border junction (right-side connection '├')
+			bHeader := lipgloss.RoundedBorder()
+			bHeader.Right = "├"
+			previewHeaderStyle := newStyle().
+				BorderStyle(bHeader).
+				BorderForeground(MochaOverlay).
+				Padding(0, 1)
+
+			renderedTitle := previewHeaderStyle.Render(proj.Title)
+			lineWidth := width - lipgloss.Width(renderedTitle)
+			if lineWidth < 0 {
+				lineWidth = 0
+			}
+			lineStyle := newStyle().Foreground(MochaOverlay)
+			lineStr := lineStyle.Render(strings.Repeat("─", lineWidth))
+			headerLine := lipgloss.JoinHorizontal(lipgloss.Center, renderedTitle, lineStr)
+
+			// Content (no card border wrapper)
+			descStyle := newStyle().Foreground(MochaText).Width(width - 4)
+			descRendered := descStyle.Render(proj.Desc)
+
 			var techBadges []string
 			for _, t := range proj.Tech {
-				techBadges = append(techBadges, InlineBadgeStyle.Copy().Background(Lavender).Render(t))
+				techBadges = append(techBadges, SkillBadgeStyle.Render(t))
 			}
 			techStrJoined := strings.Join(techBadges, " ")
 
-			cardContent := fmt.Sprintf(
-				"%s\n\n%s\n\n%s\n\n%s",
-				newStyle().Foreground(Sapphire).Bold(true).Render(proj.Title),
-				newStyle().Foreground(MochaText).Width(width-6).Render(proj.Desc),
-				techStrJoined,
-				newStyle().Foreground(Blue).Render("🔗 "+proj.Link),
-			)
-
-			cardStyle := newStyle().
-				Border(lipgloss.RoundedBorder()).
+			// Footer line with border junction (left-side connection '┤')
+			bFooter := lipgloss.RoundedBorder()
+			bFooter.Left = "┤"
+			previewFooterStyle := newStyle().
+				BorderStyle(bFooter).
 				BorderForeground(MochaOverlay).
-				Padding(1, 2).
-				Width(width - 6)
-			doc.WriteString(cardStyle.Render(cardContent) + "\n")
+				Padding(0, 1)
+
+			footerText := "🔗 " + proj.Link
+			if len(footerText) > width - 8 {
+				footerText = footerText[:width - 11] + "..."
+			}
+			renderedFooterInfo := previewFooterStyle.Render(footerText)
+			footerLineWidth := width - lipgloss.Width(renderedFooterInfo)
+			if footerLineWidth < 0 {
+				footerLineWidth = 0
+			}
+			footerLineStr := lineStyle.Render(strings.Repeat("─", footerLineWidth))
+			footerLine := lipgloss.JoinHorizontal(lipgloss.Center, footerLineStr, renderedFooterInfo)
+
+			// Write all components
+			doc.WriteString(headerLine + "\n\n")
+			doc.WriteString(descRendered + "\n\n")
+			doc.WriteString(techStrJoined + "\n\n")
+			doc.WriteString(footerLine + "\n")
 		}
 		return doc.String()
 	}
@@ -309,7 +342,6 @@ func RenderProjects(selectedIndex int, width int) string {
 		newStyle().Foreground(MochaSubtext).Render(fmt.Sprintf("%d items", len(ProjectsList))),
 	)
 	leftColumn.WriteString(leftHeader + "\n\n")
-	rightColumn.WriteString(SecondaryTagStyle.Render("Preview") + "\n\n")
 
 	// Render list to leftColumn
 	startIdx := 0
@@ -365,27 +397,59 @@ func RenderProjects(selectedIndex int, width int) string {
 	// Render details card to rightColumn
 	if selectedIndex >= 0 && selectedIndex < len(ProjectsList) {
 		proj := ProjectsList[selectedIndex]
+
+		// Header line with border junction (right-side connection '├')
+		bHeader := lipgloss.RoundedBorder()
+		bHeader.Right = "├"
+		previewHeaderStyle := newStyle().
+			BorderStyle(bHeader).
+			BorderForeground(MochaOverlay).
+			Padding(0, 1)
+
+		renderedTitle := previewHeaderStyle.Render(proj.Title)
+		lineWidth := rightWidth - lipgloss.Width(renderedTitle)
+		if lineWidth < 0 {
+			lineWidth = 0
+		}
+		lineStyle := newStyle().Foreground(MochaOverlay)
+		lineStr := lineStyle.Render(strings.Repeat("─", lineWidth))
+		headerLine := lipgloss.JoinHorizontal(lipgloss.Center, renderedTitle, lineStr)
+
+		// Content (no card border wrapper)
+		descStyle := newStyle().Foreground(MochaText).Width(rightWidth - 4)
+		descRendered := descStyle.Render(proj.Desc)
+
 		var techBadges []string
 		for _, t := range proj.Tech {
-			techBadges = append(techBadges, InlineBadgeStyle.Copy().Background(Lavender).Render(t))
+			techBadges = append(techBadges, SkillBadgeStyle.Render(t))
 		}
 		techStrJoined := strings.Join(techBadges, " ")
 
-		cardContent := fmt.Sprintf(
-			"%s\n\n%s\n\n%s\n\n%s",
-			newStyle().Foreground(Sapphire).Bold(true).Render(proj.Title),
-			newStyle().Foreground(MochaText).Width(rightWidth-6).Render(proj.Desc),
-			techStrJoined,
-			newStyle().Foreground(Blue).Render("🔗 "+proj.Link),
-		)
-
-		cardStyle := newStyle().
-			Border(lipgloss.RoundedBorder()).
+		// Footer line with border junction (left-side connection '┤')
+		bFooter := lipgloss.RoundedBorder()
+		bFooter.Left = "┤"
+		previewFooterStyle := newStyle().
+			BorderStyle(bFooter).
 			BorderForeground(MochaOverlay).
-			Padding(1, 2).
-			Width(rightWidth - 6)
-			
-		rightColumn.WriteString(cardStyle.Render(cardContent) + "\n")
+			Padding(0, 1)
+
+		footerText := "🔗 " + proj.Link
+		if len(footerText) > rightWidth - 8 {
+			footerText = footerText[:rightWidth - 11] + "..."
+		}
+		renderedFooterInfo := previewFooterStyle.Render(footerText)
+		footerLineWidth := rightWidth - lipgloss.Width(renderedFooterInfo)
+		if footerLineWidth < 0 {
+			footerLineWidth = 0
+		}
+		footerLineStr := lineStyle.Render(strings.Repeat("─", footerLineWidth))
+		footerLine := lipgloss.JoinHorizontal(lipgloss.Center, footerLineStr, renderedFooterInfo)
+
+		// Write all components to rightColumn
+		rightColumn.WriteString(headerLine + "\n\n")
+		rightColumn.WriteString(descRendered + "\n\n")
+		rightColumn.WriteString(techStrJoined + "\n\n")
+		rightColumn.WriteString(footerLine + "\n")
 	}
 
 	layout := lipgloss.JoinHorizontal(lipgloss.Top, 

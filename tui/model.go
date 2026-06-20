@@ -364,8 +364,8 @@ func (m Model) View() string {
 		Render(innerLayout)
 
 	// Post-process to prevent background color bleed/reset
-	renderedAppBox := strings.ReplaceAll(appBox, "\x1b[0m", "\x1b[0m\x1b[48;2;30;30;46m")
-	renderedAppBox = strings.ReplaceAll(renderedAppBox, "\x1b[m", "\x1b[m\x1b[48;2;30;30;46m") + "\x1b[0m"
+	renderedAppBox := strings.ReplaceAll(appBox, "\x1b[0m", "\x1b[0m\x1b[48;2;0;0;0m")
+	renderedAppBox = strings.ReplaceAll(renderedAppBox, "\x1b[m", "\x1b[m\x1b[48;2;0;0;0m") + "\x1b[0m"
 
 	// Add footer helper
 	footerStyle := lipgloss.NewStyle().
